@@ -326,8 +326,8 @@ select.ctl { cursor: pointer; }
 .banner .b-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--ok); }
 .banner p { margin: 0; flex: 1 1 14rem; font-weight: 650; }
 .banner .b-act { display: flex; gap: 6px; align-items: center; }
-.banner .xbtn { appearance: none; width: 36px; height: 36px; border-radius: 9px; border: 0; background: transparent; color: var(--ink-2); font-size: 1.3rem; line-height: 1; cursor: pointer; }
-.banner .xbtn:hover { background: rgba(0, 0, 0, .06); color: var(--ink); }
+.xbtn { appearance: none; flex: none; width: 36px; height: 36px; border-radius: 9px; border: 0; background: transparent; color: var(--ink-2); font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.xbtn:hover { background: rgba(0, 0, 0, .06); color: var(--ink); }
 .head-act { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .btn.follow[aria-pressed="true"] { background: var(--board); border-color: var(--board); color: var(--led); }
 .btn.follow svg { width: 15px; height: 15px; }
@@ -360,8 +360,15 @@ select.ctl { cursor: pointer; }
 .toast { position: fixed; z-index: 70; left: 50%; bottom: max(18px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 11px; background: var(--board); color: var(--led); font-weight: 700; font-size: .9rem; box-shadow: var(--shadow); }
 .sharebox { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
 .sharebox p { margin: 0; font-size: .88rem; font-weight: 650; }
-.sharebox .row { display: flex; gap: 8px; }
-.sharebox input { flex: 1; min-width: 0; min-height: 40px; padding: 6px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface-2); font-size: .85rem; }
+.sb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sb-head p { font-size: .95rem; font-weight: 750; }
+.sb-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 8px; }
+.sb-opt { appearance: none; text-align: left; display: grid; gap: 2px; min-height: 54px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+.sb-opt:hover { border-color: var(--ink-3); }
+.sb-opt b { font-size: .95rem; }
+.sb-opt small { font-size: .8rem; color: var(--ink-2); overflow-wrap: anywhere; }
+.sb-link { display: grid; gap: 6px; }
+.sharebox input { width: 100%; min-height: 40px; padding: 6px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface-2); font-size: .85rem; }
 
 /* Pied de page */
 .foot { padding-block: 8px 40px; color: var(--ink-2); font-size: .9rem; }
@@ -413,10 +420,17 @@ select.ctl { cursor: pointer; }
       </div>
       <div class="top-r">
         <div class="status" id="status" data-state="loading"><span class="dot" aria-hidden="true"></span><span id="statusText" role="status">Chargement des places MAX…</span><button type="button" class="linkbtn" id="reimport" hidden>Mettre à jour</button></div>
-        <button type="button" class="sharebtn" id="share" title="Envoyer un lien vers cette recherche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Partager</button>
+        <button type="button" class="sharebtn" id="share" aria-expanded="false" aria-controls="sharebox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Partager</button>
       </div>
     </div>
-    <div class="sharebox" id="sharebox" hidden><p id="shareboxText">Copie ce lien :</p><div class="row"><input id="shareboxUrl" type="text" readonly aria-labelledby="shareboxText"><button type="button" class="btn" id="shareboxClose">Fermer</button></div></div>
+    <div class="sharebox" id="sharebox" role="region" aria-label="Partager" hidden>
+      <div class="sb-head"><p>Que veux-tu partager ?</p><button type="button" class="xbtn" id="shareboxClose" aria-label="Fermer">×</button></div>
+      <div class="sb-opts">
+        <button type="button" class="sb-opt" data-share="site"><b>Le site, champs vides</b><small>Chacun tape ses propres gares</small></button>
+        <button type="button" class="sb-opt" data-share="search"><b id="sbSearchT">Cette recherche</b><small id="sbSearchS"></small></button>
+      </div>
+      <div class="sb-link" id="sbLink" hidden><p id="shareboxText">Copie ce lien :</p><input id="shareboxUrl" type="text" readonly aria-labelledby="shareboxText"></div>
+    </div>
 
     <div class="tabs" role="tablist" aria-label="Rubriques">
       <button class="tab" role="tab" id="tab-trains" data-tab="trains" aria-selected="true" aria-controls="results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l-2-4m8 4 2-4M9 14h.01M15 14h.01"/></svg>Trains</button>
@@ -1959,6 +1973,7 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
 
   function runTrip(dn) {
     const fromG = picker.from.get(); const toG = picker.to.get();
+    if (!fromG && !toG) return renderWelcome();
     if (!fromG || !toG) return renderMessage('Choisis une gare de départ et une gare d’arrivée', 'Tape le nom d’une ville : Quai Libre propose les gares desservies par des trains MAX.');
     if (fromG === toG) return renderMessage('Départ et arrivée identiques', 'Choisis deux villes différentes.');
     let q = tripQuery(fromG, toG, dn);
@@ -2368,6 +2383,13 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     openTrip({ from: X.mode === 'to' ? g : X.g, to: X.mode === 'to' ? X.g : g, dn: X.dn, ret: isDay ? X.dn : null, minChanges: $('#in-xchange').checked ? 1 : 0 });
   }
 
+  function renderWelcome() {
+    $('#results').innerHTML = '<div class="empty"><h3>Où veux-tu aller gratuitement ?</h3>' +
+      '<p>Tape ta gare de départ et ta destination. Quai Libre cherche les trajets à 0 € avec ton abonnement MAX JEUNE ou MAX SENIOR, en direct ou avec correspondances, sur les 30 prochains jours.</p>' +
+      '<p>Pas encore d’idée ? Donne seulement ta gare de départ dans « Où aller ? », ou regarde les onglets Week-end et Envies.</p>' +
+      '<div class="suggest"><button type="button" class="btn" data-gomode="from">Où aller ?</button><button type="button" class="btn" data-gotab="weekend">Idées de week-end</button><button type="button" class="btn" data-gotab="envies">Envies</button></div></div>';
+    renderMap(null);
+  }
   function renderMessage(title, text) {
     $('#results').innerHTML = '<div class="empty"><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p></div>';
     renderMap(null);
@@ -2786,6 +2808,7 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     let p; try { p = new URLSearchParams(location.search); } catch (e) { return; }
     if (!p.toString()) return;
     if (p.has('suivis')) { st.tab = 'suivis'; st.pendingImport = p.get('suivis').split('~').filter(Boolean).slice(0, 80); return; }
+    if (p.has('accueil')) { st.tab = 'trains'; st.mode = 'trip'; picker.from.set(''); picker.to.set(''); $('#in-ret').value = ''; setSel('in-after', '00:00', '00:00'); return; }
     const tab = { 'week-end': 'weekend', envies: 'envies', suivis: 'suivis' }[p.get('onglet')] || 'trains';
     st.tab = tab;
     st.mode = { 'ou-aller': 'from', 'd-ou-partir': 'to' }[p.get('mode')] || 'trip';
@@ -2829,12 +2852,35 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     const el = $('#toast'); el.textContent = msg; el.hidden = false;
     clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2800);
   }
+  function searchSummary() {
+    const f = picker.from.get(); const t = picker.to.get();
+    const fl = f ? placeLabel(f) : ''; const tl = t ? placeLabel(t) : '';
+    const d = $('#in-date').value ? dateShort(E.dayNum($('#in-date').value)) : '';
+    if (st.tab === 'weekend') return fl ? 'Week-ends depuis ' + fl + (st.we != null ? ' · ' + weLabel(st.we) : '') : 'Onglet Week-end, sans ville';
+    if (st.tab === 'envies') return fl ? THEMES[st.theme].label + ' depuis ' + fl : 'Onglet Envies, sans ville';
+    if (st.mode === 'from') return fl ? 'Destinations depuis ' + fl + ' · ' + d : 'Aucune gare choisie';
+    if (st.mode === 'to') return tl ? 'Départs possibles vers ' + tl + ' · ' + d : 'Aucune gare choisie';
+    return fl && tl ? fl + ' → ' + tl + ' · ' + d : 'Aucune gare choisie';
+  }
+  function openShareBox() {
+    const sv = st.tab === 'suivis';
+    $('#sbSearchT').textContent = sv ? 'Mes trajets suivis' : 'Cette recherche';
+    $('#sbSearchS').textContent = sv ? (st.suivis.length ? 'Pour les retrouver sur un autre appareil' : 'Aucun trajet suivi pour l’instant') : searchSummary();
+    $('#sbLink').hidden = true;
+    $('#sharebox').hidden = false;
+    $('#share').setAttribute('aria-expanded', 'true');
+    $('#sharebox .sb-opt').focus();
+  }
+  function closeShareBox() { $('#sharebox').hidden = true; $('#share').setAttribute('aria-expanded', 'false'); }
   async function shareLink(url, title, text) {
     if (matchMedia('(pointer: coarse)').matches && navigator.share) {
-      try { await navigator.share({ title, text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+      try { await navigator.share({ title, text, url }); closeShareBox(); return; } catch (e) { if (e && e.name === 'AbortError') return; }
     }
-    try { await navigator.clipboard.writeText(url); toast('Lien copié : colle-le dans un message ou un e-mail'); }
-    catch (e) { const b = $('#sharebox'); b.hidden = false; const i = $('#shareboxUrl'); i.value = url; i.focus(); i.select(); }
+    try { await navigator.clipboard.writeText(url); closeShareBox(); toast('Lien copié : colle-le dans un message ou un e-mail'); }
+    catch (e) {
+      $('#sharebox').hidden = false; $('#share').setAttribute('aria-expanded', 'true');
+      $('#sbLink').hidden = false; const i = $('#shareboxUrl'); i.value = url; i.focus(); i.select();
+    }
   }
 
   /* ---------- Calendrier ---------- */
@@ -3034,12 +3080,16 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     for (const r of $$('input[name="changes"]')) r.addEventListener('change', run);
     $('#ret-clear').addEventListener('click', () => { $('#in-ret').value = ''; st.leg = 'out'; run(); });
     $('#reimport').addEventListener('click', () => showImport(null, true));
-    $('#share').addEventListener('click', () => {
-      if (st.tab === 'suivis' && st.suivis.length) return shareLink(transferURL(), 'Mes trajets suivis TGV MAX', 'Ouvre ce lien pour retrouver mes trajets suivis sur Quai Libre.');
+    $('#share').addEventListener('click', () => { if ($('#sharebox').hidden) openShareBox(); else closeShareBox(); });
+    $('#shareboxClose').addEventListener('click', () => { closeShareBox(); $('#share').focus(); });
+    $('#sharebox').addEventListener('click', (e) => {
+      const o = e.target.closest('[data-share]'); if (!o) return;
+      if (o.dataset.share === 'site') return shareLink(SITE_URL + '?accueil', 'Quai Libre', 'Les trajets TGV MAX gratuits avec ton abonnement MAX JEUNE ou MAX SENIOR.');
+      if (st.tab === 'suivis') { if (st.suivis.length) shareLink(transferURL(), 'Mes trajets suivis TGV MAX', 'Ouvre ce lien pour retrouver mes trajets suivis sur Quai Libre.'); return; }
       const qs = urlParams().toString();
       shareLink(SITE_URL + (qs ? '?' + qs : ''), 'Quai Libre', shareText());
     });
-    $('#shareboxClose').addEventListener('click', () => { $('#sharebox').hidden = true; });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#sharebox').hidden) { closeShareBox(); $('#share').focus(); } });
     $('#bannerGo').addEventListener('click', () => { setTab('suivis'); run(); window.scrollTo({ top: 0 }); });
     $('#bannerX').addEventListener('click', () => {
       st.bannerOff = st.processed;
@@ -3061,6 +3111,8 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
         else { st.shown += 40; renderExplore(); }
         return;
       }
+      const gm = t.closest('[data-gomode]'); if (gm) { setMode(gm.dataset.gomode); run(); return; }
+      const gt = t.closest('[data-gotab]'); if (gt) { setTab(gt.dataset.gotab); run(); return; }
       const day = t.closest('[data-day]'); if (day) { $('#in-date').value = E.isoOf(+day.dataset.day); run(); return; }
       const sc = t.closest('[data-setchanges]'); if (sc) { $('#ch-' + sc.dataset.setchanges).checked = true; run(); return; }
       const sr = t.closest('[data-setradius]'); if (sr) { $('#in-radius').value = sr.dataset.setradius; run(); return; }
@@ -3146,8 +3198,8 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     fillAfter(); fillArr();
     bind();
     const p = loadPrefs();
-    picker.from.set(p.from && places.get(p.from) ? p.from : 'PARIS (INTRAMUROS)');
-    picker.to.set(p.to && places.get(p.to) ? p.to : 'LYON (INTRAMUROS)');
+    picker.from.set(p.from && places.get(p.from) ? p.from : '');
+    picker.to.set(p.to && places.get(p.to) ? p.to : '');
     const ch = p.changes != null ? p.changes : 2; const r = $('#ch-' + ch); if (r) r.checked = true; else $('#ch-2').checked = true;
     $('#in-xchange').checked = !!p.xchange;
     setSel('in-transfer', p.transfer || 20, 20);

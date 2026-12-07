@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}</style>
 <title>Quai Libre</title>
-<meta name="claude:search" content="Moteur de recherche des trajets TGV MAX gratuits (MAX JEUNE, MAX SENIOR) à partir des données ouvertes SNCF. On choisit un départ, une arrivée et une date ; la page assemble directs, correspondances, billets plus longs et options TER ou car, avec un calendrier sur 30 jours et une carte. Style tableau des départs de gare, en bleu nuit et jaune.">
+<meta name="claude:search" content="Moteur de recherche des trajets TGV MAX gratuits (MAX JEUNE, MAX SENIOR) à partir des données ouvertes SNCF. Onglets Trains (itinéraire, où aller, d’où partir), Week-end (aller et retour gratuits), Envies (mer, montagne, étranger, grandes villes) et Suivis (trajets surveillés chaque matin). Calendrier sur 30 jours, carte, liens partageables. Style tableau des départs de gare, en bleu nuit et jaune.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Trouve les trajets gratuits TGV MAX (MAX JEUNE, MAX SENIOR) entre deux gares, correspondances comprises, sur les 30 prochains jours. Données SNCF Open Data.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36,6 +36,7 @@
   --map-land: #E2E9F1;
   --map-edge: #C2CEDB;
   --map-dot: #A6B4C5;
+  --bar: #1C4E97;
   --shadow: 0 1px 2px rgba(12, 26, 43, .06), 0 6px 18px rgba(12, 26, 43, .07);
   --f-ui: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --f-led: "Doto", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
@@ -46,6 +47,7 @@
     --line: #22344D; --board: #040B16; --board-2: #10223D; --board-ink: #C9D5E4; --led: #FFC43A; --led-glow: rgba(255, 196, 58, .28);
     --live: #3CD07F; --alert: #FF7A66; --link: #8DB6FF; --ok: #48CB89; --ok-bg: #0F2B1E; --via: #F2A645; --via-bg: #2D200E;
     --map-land: #14243B; --map-edge: #253B5C; --map-dot: #3D5373; --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 8px 22px rgba(0, 0, 0, .3);
+    --bar: #6E9CF0;
     color-scheme: dark;
   }
 }
@@ -54,6 +56,7 @@
   --line: #22344D; --board: #040B16; --board-2: #10223D; --board-ink: #C9D5E4; --led: #FFC43A; --led-glow: rgba(255, 196, 58, .28);
   --live: #3CD07F; --alert: #FF7A66; --link: #8DB6FF; --ok: #48CB89; --ok-bg: #0F2B1E; --via: #F2A645; --via-bg: #2D200E;
   --map-land: #14243B; --map-edge: #253B5C; --map-dot: #3D5373; --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 8px 22px rgba(0, 0, 0, .3);
+  --bar: #6E9CF0;
   color-scheme: dark;
 }
 
@@ -83,23 +86,42 @@ button, input, select { font: inherit; color: inherit; }
 @keyframes blink { to { opacity: .2; } }
 
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-.tab { appearance: none; border: 1px solid rgba(255, 255, 255, .14); background: transparent; color: var(--board-ink); font-weight: 650; font-size: .95rem; padding: 8px 16px; border-radius: 999px; cursor: pointer; }
+.tab { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid rgba(255, 255, 255, .14); background: transparent; color: var(--board-ink); font-weight: 650; font-size: .95rem; padding: 8px 16px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.tab svg { width: 15px; height: 15px; flex: none; }
+.tab-n { min-width: 1.5em; padding: 1px 6px; border-radius: 999px; background: var(--led); color: #0B2240; font-size: .72rem; font-weight: 800; line-height: 1.45; text-align: center; font-variant-numeric: tabular-nums; }
+.tab[aria-selected="true"] .tab-n { background: #0B2240; color: var(--led); }
 .tab:hover { background: rgba(255, 255, 255, .07); }
 .tab[aria-selected="true"] { background: var(--led); border-color: var(--led); color: #0B2240; }
+.top-r { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sharebtn { appearance: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .22); background: transparent; color: var(--board-ink); font-size: .8rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.sharebtn:hover { background: rgba(255, 255, 255, .08); }
+.sharebtn svg { width: 14px; height: 14px; }
 
-.panel { background: var(--surface); color: var(--ink); border-radius: 16px; padding: 14px; box-shadow: var(--shadow); display: grid; gap: 12px 14px; grid-template-columns: minmax(0, 2.3fr) minmax(0, 1.25fr) auto; align-items: end; }
-.f-od { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: end; }
+.panel { background: var(--surface); color: var(--ink); border-radius: 16px; padding: 14px; box-shadow: var(--shadow); display: grid; gap: 12px 14px; grid-template-columns: minmax(0, 2.3fr) minmax(0, 1.25fr) auto; grid-template-areas: "modes modes modes" "od when go" "opts opts opts"; align-items: end; }
+.panel[data-tab="weekend"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); grid-template-areas: "od we" "opts opts"; }
+.panel[data-tab="envies"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); grid-template-areas: "od env" "opts opts"; }
+.modes { grid-area: modes; justify-self: start; display: inline-flex; gap: 4px; padding: 3px; max-width: 100%; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; }
+.modes button { appearance: none; border: 0; background: transparent; border-radius: 9px; padding: 8px 14px; font-weight: 700; font-size: .92rem; color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+.modes button[aria-pressed="true"] { background: var(--board); color: var(--led); }
+#f-wedays { grid-area: we; } #f-env { grid-area: env; }
+.picks { display: flex; flex-wrap: wrap; gap: 6px; }
+.pick { appearance: none; min-height: 46px; padding: 5px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font-weight: 700; font-size: .95rem; line-height: 1.15; cursor: pointer; display: inline-grid; align-content: center; text-align: left; }
+.pick small { display: block; font-size: .72rem; font-weight: 600; color: var(--ink-3); min-height: 1.1em; }
+.pick:hover { border-color: var(--ink-3); }
+.pick[aria-pressed="true"] { background: var(--board); border-color: var(--board); color: var(--led); }
+.pick[aria-pressed="true"] small { color: var(--board-ink); }
+.f-od { grid-area: od; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: end; }
 .f-od.single { grid-template-columns: minmax(0, 1fr); }
-.f-when { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 8px; }
+.f-when { grid-area: when; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 8px; }
 .field { min-width: 0; }
-.field > label, .opt > .lbl { display: block; font-size: .7rem; font-weight: 750; text-transform: uppercase; letter-spacing: .09em; color: var(--ink-2); margin: 0 0 5px 2px; }
+.field > label, .field > .lbl, .opt > .lbl { display: block; font-size: .7rem; font-weight: 750; text-transform: uppercase; letter-spacing: .09em; color: var(--ink-2); margin: 0 0 5px 2px; }
 .ctl { width: 100%; min-height: 46px; padding: 10px 12px; font-size: 1rem; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; }
 .ctl:focus-visible { outline: 2px solid var(--link); outline-offset: 0; border-color: transparent; }
 select.ctl { cursor: pointer; }
 .swap { align-self: end; width: 40px; height: 46px; display: grid; place-items: center; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; cursor: pointer; color: var(--ink-2); }
 .swap:hover { color: var(--ink); border-color: var(--ink-3); }
 .swap svg { width: 18px; height: 18px; transform: rotate(90deg); }
-.go { min-height: 46px; padding: 0 24px; border: 0; border-radius: 10px; background: var(--led); color: #0B2240; font-weight: 800; font-size: 1rem; cursor: pointer; white-space: nowrap; }
+.go { grid-area: go; min-height: 46px; padding: 0 24px; border: 0; border-radius: 10px; background: var(--led); color: #0B2240; font-weight: 800; font-size: 1rem; cursor: pointer; white-space: nowrap; }
 .go:hover { filter: brightness(1.04); }
 .go:disabled { opacity: .55; cursor: progress; }
 
@@ -111,7 +133,9 @@ select.ctl { cursor: pointer; }
 .lb .o-sub { font-size: .78rem; color: var(--ink-2); }
 .lb .o-empty { color: var(--ink-2); cursor: default; }
 
-.opts { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 10px; }
+.opts { grid-area: opts; border-top: 1px solid var(--line); padding-top: 10px; }
+.opt-sub { margin: 16px 0 0; font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .09em; color: var(--ink-3); }
+.opt-sub + .opt-grid { padding-top: 8px; }
 .opts > summary { cursor: pointer; font-weight: 650; color: var(--ink-2); font-size: .9rem; max-width: 100%; list-style: none; display: block; }
 .opts > summary::-webkit-details-marker { display: none; }
 .opts > summary::before { content: ""; display: inline-block; vertical-align: .12em; margin-right: 8px; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
@@ -140,6 +164,7 @@ select.ctl { cursor: pointer; }
 .card-h h2 { margin: 0; font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .09em; color: var(--ink-2); }
 .card-h .sub { font-size: .84rem; color: var(--ink); font-weight: 600; min-height: 1.2em; }
 .main.explore { grid-template-columns: minmax(0, 1fr) minmax(0, 470px); }
+.main.solo { grid-template-columns: minmax(0, 820px); }
 .results { min-width: 0; display: grid; gap: 14px; }
 .res-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 16px; }
 .res-head h2 { margin: 0; font-size: clamp(1.15rem, 2.4vw, 1.45rem); line-height: 1.2; font-stretch: 92%; text-wrap: balance; }
@@ -213,6 +238,7 @@ select.ctl { cursor: pointer; }
 .d-right { grid-column: 2; grid-row: 1 / span 2; align-self: center; text-align: right; display: grid; gap: 3px; justify-items: end; }
 .d-big { font-family: var(--f-led); font-weight: 800; font-size: 1.25rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .d-small { font-size: .74rem; color: var(--ink-3); }
+.d-info2 { grid-column: 1; color: var(--ink-3); font-size: .8rem; min-width: 0; }
 .more { justify-self: center; }
 
 /* Calendrier */
@@ -225,6 +251,8 @@ select.ctl { cursor: pointer; }
 .cal-day[data-s="direct"] { background: var(--ok-bg); } .cal-day[data-s="direct"] .c { color: var(--ok); }
 .cal-day[data-s="via"] { background: var(--via-bg); } .cal-day[data-s="via"] .c { color: var(--via); }
 .cal-day[data-s="none"] { background: transparent; border-color: var(--line); color: var(--ink-3); }
+.cal-day[data-s="chance"] { background: transparent; border: 1px dashed var(--ok); }
+.cal-day[data-s="chance"] .c { color: var(--ok); }
 .cal-day[data-s="wait"] .c::after { content: "·"; animation: blink 1s steps(2, start) infinite; }
 .cal-day.today .n { text-decoration: underline 2px var(--led); text-underline-offset: 3px; }
 .cal-day[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
@@ -292,6 +320,49 @@ select.ctl { cursor: pointer; }
 @media (max-width: 560px) { .fulls li { grid-template-columns: minmax(0, 1fr) auto; } .fl-s { grid-column: 1 / -1; grid-row: 2; } }
 .suggest { display: flex; flex-wrap: wrap; gap: 8px; }
 
+/* Bandeau des trajets suivis */
+.banner-wrap { padding-top: 16px; }
+.banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 10px 10px 14px; border-radius: 12px; background: var(--ok-bg); border: 1px solid transparent; }
+.banner .b-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--ok); }
+.banner p { margin: 0; flex: 1 1 14rem; font-weight: 650; }
+.banner .b-act { display: flex; gap: 6px; align-items: center; }
+.banner .xbtn { appearance: none; width: 36px; height: 36px; border-radius: 9px; border: 0; background: transparent; color: var(--ink-2); font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.banner .xbtn:hover { background: rgba(0, 0, 0, .06); color: var(--ink); }
+.head-act { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.btn.follow[aria-pressed="true"] { background: var(--board); border-color: var(--board); color: var(--led); }
+.btn.follow svg { width: 15px; height: 15px; }
+.btn.small { min-height: 32px; padding: 0 10px; font-size: .82rem; }
+.fl-act { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.svs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.sv { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 8px; }
+.sv[data-state="free"] { border-color: var(--ok); box-shadow: inset 4px 0 0 var(--ok); }
+.sv-t { font-weight: 750; font-size: 1.02rem; overflow-wrap: anywhere; }
+.sv-d { color: var(--ink-2); font-size: .88rem; }
+.sv-s { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sv-why { font-size: .8rem; color: var(--ink-2); }
+.sv-act { display: flex; flex-wrap: wrap; gap: 8px; }
+.sv-move { display: grid; gap: 10px; justify-items: start; }
+.sv-move h3 { margin: 0; font-size: 1rem; }
+.sv-move p { margin: 0; color: var(--ink-2); font-size: .9rem; max-width: 65ch; }
+/* Profil des places selon le délai (une série : pas de légende, valeur au bout de chaque barre) */
+.pf { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-width: 560px; }
+.pf-row { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr); align-items: center; gap: 10px; min-height: 26px; border-radius: 6px; cursor: default; }
+.pf-row:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.pf-l { font-size: .8rem; color: var(--ink-2); }
+.pf-track { position: relative; height: 26px; border-left: 1px solid var(--line); }
+.pf-bar { position: absolute; left: 0; top: 7px; height: 12px; width: calc((100% - 3.4rem) * var(--p)); background: var(--bar); border-radius: 0 4px 4px 0; }
+.pf-v { position: absolute; top: 50%; transform: translateY(-50%); left: calc((100% - 3.4rem) * var(--p) + 6px); font-size: .8rem; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pf-row:hover .pf-bar, .pf-row:focus-visible .pf-bar { filter: brightness(1.18); }
+.pf-cap { margin: 0; font-size: .82rem; font-weight: 700; color: var(--ink); }
+.tip { position: fixed; z-index: 60; max-width: 260px; padding: 8px 10px; border-radius: 9px; background: var(--surface); color: var(--ink-2); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: .8rem; line-height: 1.35; pointer-events: none; }
+.tip b { display: block; color: var(--ink); font-size: .95rem; }
+/* Partage */
+.toast { position: fixed; z-index: 70; left: 50%; bottom: max(18px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 11px; background: var(--board); color: var(--led); font-weight: 700; font-size: .9rem; box-shadow: var(--shadow); }
+.sharebox { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.sharebox p { margin: 0; font-size: .88rem; font-weight: 650; }
+.sharebox .row { display: flex; gap: 8px; }
+.sharebox input { flex: 1; min-width: 0; min-height: 40px; padding: 6px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface-2); font-size: .85rem; }
+
 /* Pied de page */
 .foot { padding-block: 8px 40px; color: var(--ink-2); font-size: .9rem; }
 .foot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px 32px; border-top: 1px solid var(--line); padding-top: 22px; }
@@ -300,15 +371,21 @@ select.ctl { cursor: pointer; }
 .foot .small { margin: 20px 0 0; font-size: .8rem; color: var(--ink-3); max-width: 90ch; }
 
 @media (max-width: 960px) {
-  .panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .f-od { grid-column: 1 / -1; }
-  .go { grid-column: 1 / -1; }
-  .f-when { grid-column: 1 / -1; }
-  .main, .main.explore { grid-template-columns: minmax(0, 1fr); }
+  .panel { grid-template-columns: minmax(0, 1fr); grid-template-areas: "modes" "od" "when" "go" "opts"; }
+  .panel[data-tab="weekend"] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "od" "we" "opts"; }
+  .panel[data-tab="envies"] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "od" "env" "opts"; }
+  .main, .main.explore, .main.solo { grid-template-columns: minmax(0, 1fr); }
   .side { position: static; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
 }
 @media (max-width: 560px) {
   .board-in { padding-block: 16px 18px; gap: 12px; }
+  .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .tab { padding: 8px 4px; font-size: .86rem; gap: 4px; }
+  .tab svg { display: none; }
+  .modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); justify-self: stretch; }
+  .modes button { padding: 8px 2px; font-size: .84rem; }
+  .pick { padding: 5px 11px; font-size: .9rem; }
+  .pf-row { grid-template-columns: 6.2rem minmax(0, 1fr); gap: 8px; }
   .panel { padding: 12px; border-radius: 14px; }
   .f-od { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "a s" "b s"; }
   .f-od.single { grid-template-areas: "a"; grid-template-columns: minmax(0, 1fr); }
@@ -332,21 +409,31 @@ select.ctl { cursor: pointer; }
     <div class="board-top">
       <div class="brand">
         <h1 class="led-title">QUAI LIBRE</h1>
-        <p class="tagline">Les trajets à 0 € avec ton abonnement MAX JEUNE ou MAX SENIOR, en direct ou avec correspondances, sur les 30 prochains jours.</p>
+        <p class="tagline">Les trajets à 0 € avec ton abonnement MAX JEUNE ou MAX SENIOR : itinéraires, week-ends et idées de destinations sur les 30 prochains jours.</p>
       </div>
-      <div class="status" id="status" data-state="loading"><span class="dot" aria-hidden="true"></span><span id="statusText" role="status">Chargement des places MAX…</span><button type="button" class="linkbtn" id="reimport" hidden>Mettre à jour</button></div>
+      <div class="top-r">
+        <div class="status" id="status" data-state="loading"><span class="dot" aria-hidden="true"></span><span id="statusText" role="status">Chargement des places MAX…</span><button type="button" class="linkbtn" id="reimport" hidden>Mettre à jour</button></div>
+        <button type="button" class="sharebtn" id="share" title="Envoyer un lien vers cette recherche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Partager</button>
+      </div>
+    </div>
+    <div class="sharebox" id="sharebox" hidden><p id="shareboxText">Copie ce lien :</p><div class="row"><input id="shareboxUrl" type="text" readonly aria-labelledby="shareboxText"><button type="button" class="btn" id="shareboxClose">Fermer</button></div></div>
+
+    <div class="tabs" role="tablist" aria-label="Rubriques">
+      <button class="tab" role="tab" id="tab-trains" data-tab="trains" aria-selected="true" aria-controls="results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l-2-4m8 4 2-4M9 14h.01M15 14h.01"/></svg>Trains</button>
+      <button class="tab" role="tab" id="tab-weekend" data-tab="weekend" aria-selected="false" aria-controls="results" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/></svg>Week-end</button>
+      <button class="tab" role="tab" id="tab-envies" data-tab="envies" aria-selected="false" aria-controls="results" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>Envies</button>
+      <button class="tab" role="tab" id="tab-suivis" data-tab="suivis" aria-selected="false" aria-controls="results" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.2 6.1L12 16.8l-5.5 2.9 1.2-6.1-4.5-4.2 6.1-.8z"/></svg>Suivis<span class="tab-n" id="suivisN" hidden></span></button>
     </div>
 
-    <div class="tabs" role="tablist" aria-label="Type de recherche">
-      <button class="tab" role="tab" id="tab-trip" data-mode="trip" aria-selected="true" aria-controls="results">Itinéraire</button>
-      <button class="tab" role="tab" id="tab-from" data-mode="from" aria-selected="false" aria-controls="results" tabindex="-1">Où aller ?</button>
-      <button class="tab" role="tab" id="tab-to" data-mode="to" aria-selected="false" aria-controls="results" tabindex="-1">D’où partir ?</button>
-    </div>
-
-    <form class="panel" id="form" autocomplete="off" novalidate>
+    <form class="panel" id="form" data-tab="trains" autocomplete="off" novalidate>
+      <div class="modes" id="modes" role="group" aria-label="Type de recherche">
+        <button type="button" data-mode="trip" aria-pressed="true">Itinéraire</button>
+        <button type="button" data-mode="from" aria-pressed="false">Où aller ?</button>
+        <button type="button" data-mode="to" aria-pressed="false">D’où partir ?</button>
+      </div>
       <div class="f-od" id="fod">
         <div class="field" id="f-from">
-          <label for="in-from">Départ</label>
+          <label for="in-from" id="lbl-from">Départ</label>
           <div class="combo">
             <input class="ctl" id="in-from" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lb-from" placeholder="Ville ou gare" spellcheck="false" autocapitalize="off">
             <ul class="lb" id="lb-from" role="listbox" aria-label="Gares de départ" hidden></ul>
@@ -363,14 +450,27 @@ select.ctl { cursor: pointer; }
           </div>
         </div>
       </div>
-      <div class="f-when">
+      <div class="f-when" id="fwhen">
         <div class="field"><label for="in-date">Date</label><input class="ctl" id="in-date" type="date" required></div>
         <div class="field"><label for="in-after">Départ après</label><select class="ctl" id="in-after"></select></div>
+      </div>
+      <div class="field" id="f-wedays" hidden>
+        <span class="lbl" id="lbl-we">Week-end</span>
+        <div class="picks" id="weList" role="group" aria-labelledby="lbl-we"></div>
+      </div>
+      <div class="field" id="f-env" hidden>
+        <span class="lbl" id="lbl-env">Envie</span>
+        <div class="picks" id="envList" role="group" aria-labelledby="lbl-env">
+          <button type="button" class="pick" data-theme="mer" aria-pressed="true">Mer<small></small></button>
+          <button type="button" class="pick" data-theme="montagne" aria-pressed="false">Montagne<small></small></button>
+          <button type="button" class="pick" data-theme="etranger" aria-pressed="false">Étranger<small></small></button>
+          <button type="button" class="pick" data-theme="villes" aria-pressed="false">Grandes villes<small></small></button>
+        </div>
       </div>
       <button class="go" id="go" type="submit">Chercher</button>
 
       <details class="opts" id="opts">
-        <summary>Réglages <span class="sumv" id="optsSum"></span></summary>
+        <summary>Réglages et filtres <span class="sumv" id="optsSum"></span></summary>
         <div class="opt-grid">
           <div class="opt" id="o-changes">
             <span class="lbl" id="lbl-changes">Correspondances max</span>
@@ -421,11 +521,47 @@ select.ctl { cursor: pointer; }
           <div class="opt" id="o-daytrip">
             <label class="check"><input type="checkbox" id="in-daytrip"> Aller-retour dans la journée</label>
           </div>
+          <div class="opt" id="o-weout">
+            <label class="lbl" for="in-weout">Aller du week-end</label>
+            <select class="ctl" id="in-weout">
+              <option value="fri15">Vendredi dès 15 h ou samedi</option><option value="fri">Vendredi toute la journée ou samedi</option><option value="sat">Samedi seulement</option>
+            </select>
+          </div>
+          <div class="opt" id="o-weback">
+            <label class="lbl" for="in-weback">Retour du week-end</label>
+            <select class="ctl" id="in-weback">
+              <option value="sun">Dimanche</option><option value="mon">Dimanche ou lundi</option>
+            </select>
+          </div>
+        </div>
+        <p class="opt-sub">Filtres</p>
+        <div class="opt-grid">
+          <div class="opt" id="o-arr">
+            <label class="lbl" for="in-arr">Arriver avant</label>
+            <select class="ctl" id="in-arr"></select>
+          </div>
+          <div class="opt">
+            <label class="lbl" for="in-dur">Durée maximale</label>
+            <select class="ctl" id="in-dur">
+              <option value="0">Indifférente</option><option value="60">1 h</option><option value="90">1 h 30</option><option value="120">2 h</option><option value="180">3 h</option><option value="240">4 h</option><option value="300">5 h</option><option value="360">6 h</option><option value="480">8 h</option>
+            </select>
+          </div>
+          <div class="opt">
+            <label class="check"><input type="checkbox" id="in-nobus"> Sans car</label>
+          </div>
+          <div class="opt">
+            <label class="check"><input type="checkbox" id="in-nocross"> Sans changer de gare à Paris, Lyon ou Lille</label>
+          </div>
         </div>
       </details>
     </form>
   </div>
 </header>
+
+<div class="wrap banner-wrap" id="bannerWrap" hidden>
+  <div class="banner" role="status"><span class="b-dot" aria-hidden="true"></span><p id="bannerText"></p>
+    <span class="b-act"><button type="button" class="btn small" id="bannerGo">Voir mes suivis</button><button type="button" class="xbtn" id="bannerX" aria-label="Masquer jusqu’à demain">×</button></span></div>
+</div>
 
 <main class="wrap main">
   <section class="results" id="results" aria-live="polite" aria-busy="true">
@@ -444,6 +580,8 @@ select.ctl { cursor: pointer; }
     </section>
   </aside>
 </main>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <footer class="wrap foot">
   <div class="foot-grid">
@@ -461,10 +599,12 @@ select.ctl { cursor: pointer; }
         <li>Les données datent du matin. Une place peut partir dans la journée : la réservation sur SNCF Connect fait foi.</li>
         <li>Avec une correspondance, chaque train est une réservation à part. Si le premier a du retard, le suivant n’est pas garanti : garde de la marge.</li>
         <li>« Reste à bord » signifie que le trajet complet n’a plus de place MAX, mais que deux tronçons du même train en ont. Tu peux devoir changer de place en route.</li>
-        <li>« Billet plus long » : le trajet qui t’intéresse est complet, mais un trajet plus long du même train a une place MAX. Tu réserves ce billet et tu descends (ou montes) en route. C’est à vérifier avec les conditions MAX ; monter après la gare de départ du billet est plus risqué que descendre avant son terminus.</li>
+        <li>« Billet plus long » : le trajet qui t’intéresse est complet, mais un trajet plus long du même train a une place MAX. Tu réserves ce billet et tu descends (ou montes) en route. C’est à vérifier avec les conditions MAX. Monter après la gare de départ du billet est plus risqué que descendre avant son terminus.</li>
         <li>Les options TER ou car sont payantes. Leurs horaires sont des horaires types tirés des données SNCF : vérifie-les pour ta date.</li>
         <li>La chance de libération se base sur l’historique des publications du matin quand il existe, sinon sur les données du jour. C’est une tendance, pas une garantie.</li>
-        <li>Les gares de Paris, Lyon et Lille sont regroupées par ville. Quand il faut changer de gare, Quai Libre compte le temps de traversée.</li>
+        <li>Les gares de Paris, Lyon et Lille sont regroupées par ville. Quand il faut changer de gare, Quai Libre compte le temps de traversée (le filtre « Sans changer de gare » les écarte).</li>
+        <li>Week-end : l’aller (vendredi après 15 h ou samedi) et le retour (dimanche, ou lundi si tu le choisis) doivent tous les deux avoir des places MAX ce matin.</li>
+        <li>Tes trajets suivis restent dans ce navigateur, sur ce téléphone ou cet ordinateur. Safari (iPhone, Mac) peut les effacer si tu n’ouvres pas Quai Libre pendant 7 jours : le lien de transfert de l’onglet Suivis sert aussi de sauvegarde.</li>
       </ul>
     </section>
   </div>
@@ -648,6 +788,7 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     if (!edges.length) throw new Error('Aucun trajet avec place MAX disponible dans ces données.');
     if (trains) addLongTickets(trains, edges);
     const net = index(edges, names);
+    net.maxAxes = new Set(edges.map((e) => e.axe));
     if (trains) {
       net.trains = trains; net.trainsByDay = new Map(); net.trainsByNum = new Map();
       for (const t of trains.values()) {
@@ -746,12 +887,14 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
 
   // Billets plus longs autorisés : 'all' (défaut), 'down' (descendre en route seulement), 'none'
   function allowed(q, e) {
+    if (q && q.noBus && e.axe === 'AUTOCAR SNCF') return false;
     if (!e.tk) return true;
     const m = q && q.tickets ? q.tickets : 'all';
     return m === 'all' || (m === 'down' && e.tk.kind === 'down');
   }
   // b peut suivre a : temps de correspondance respecté et billets MAX qui ne se chevauchent pas.
   function chainOk(net, a, b, opt) {
+    if (opt.noCross && a.d !== b.o) return false;
     if (b.dep < a.arr + needTransfer(net, a, b, opt)) return false;
     return (b.tdep === undefined ? b.dep : b.tdep) >= (a.tarr === undefined ? a.arr : a.tarr);
   }
@@ -765,6 +908,10 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
   function makeJourney(legs) {
     const dep = legs[0].dep; const arr = legs[legs.length - 1].arr;
     return { legs, dep, arr, dur: arr - dep, changes: legs.length - 1 };
+  }
+  // Filtres d'affichage : arriver avant (minute absolue) et durée maximale
+  function okJ(q, j) {
+    return (q.arrMax == null || j.arr <= q.arrMax) && (q.durMax == null || j.dur <= q.durMax);
   }
 
   /* Front de Pareto : on garde les trajets qu'aucun autre ne bat (départ plus tard, arrivée plus tôt,
@@ -811,7 +958,7 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     const G = net.group; const GC = net.gCodes;
     const maxLegs = Math.max(1, Math.min(4, q.maxLegs || 1));
     const maxWait = q.maxWait || 240;
-    const opt = { transfer: q.transfer == null ? 20 : q.transfer };
+    const opt = { transfer: q.transfer == null ? 20 : q.transfer, noCross: !!q.noCross };
     const cap = q.cap || 400000;
 
     // Nombre minimal de trains pour atteindre la destination depuis chaque ville (sans tenir compte des horaires).
@@ -841,7 +988,7 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     function dfs(legsLeft) {
       const last = path[path.length - 1];
       const gArr = G.get(last.d);
-      if (q.toGroups.has(gArr)) { found.push(makeJourney(path.slice())); return; }
+      if (q.toGroups.has(gArr)) { const j = makeJourney(path.slice()); if (okJ(q, j)) found.push(j); return; }
       if (legsLeft === 0) return;
       for (const c of GC.get(gArr) || [last.d]) {
         if (c !== last.d && !isFinite(crossTime(net, last.d, c))) continue;
@@ -888,9 +1035,9 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
   /* ---------- Toutes les destinations depuis une ville ---------- */
   // q : { fromGroups, tMin, tMax, maxLegs (1|2), transfer, maxWait }
   function exploreFrom(net, q) {
-    const G = net.group; const GC = net.gCodes; const opt = { transfer: q.transfer == null ? 20 : q.transfer };
+    const G = net.group; const GC = net.gCodes; const opt = { transfer: q.transfer == null ? 20 : q.transfer, noCross: !!q.noCross };
     const maxWait = q.maxWait || 240; const res = new Map();
-    const add = (g, legs) => { let a = res.get(g); if (!a) res.set(g, a = []); a.push(makeJourney(legs)); };
+    const add = (g, legs) => { const j = makeJourney(legs); if (!okJ(q, j)) return; let a = res.get(g); if (!a) res.set(g, a = []); a.push(j); };
     for (const g0 of q.fromGroups) for (const c of GC.get(g0) || []) {
       const list = net.byO.get(c); if (!list) continue;
       for (let i = lowerBound(list, q.tMin, 'dep'); i < list.length && list[i].dep <= q.tMax; i++) {
@@ -921,9 +1068,9 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
   /* ---------- Toutes les origines possibles vers une ville ---------- */
   // q : { toGroups, tMin, tMax (fenêtre du 1er départ), maxLegs (1|2), transfer, maxWait }
   function exploreTo(net, q) {
-    const G = net.group; const GC = net.gCodes; const opt = { transfer: q.transfer == null ? 20 : q.transfer };
+    const G = net.group; const GC = net.gCodes; const opt = { transfer: q.transfer == null ? 20 : q.transfer, noCross: !!q.noCross };
     const maxWait = q.maxWait || 240; const res = new Map();
-    const add = (g, legs) => { let a = res.get(g); if (!a) res.set(g, a = []); a.push(makeJourney(legs)); };
+    const add = (g, legs) => { const j = makeJourney(legs); if (!okJ(q, j)) return; let a = res.get(g); if (!a) res.set(g, a = []); a.push(j); };
     for (const gT of q.toGroups) for (const c of GC.get(gT) || []) {
       const list = net.byD.get(c); if (!list) continue;
       for (const e of list) {
@@ -955,8 +1102,9 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
   // q : { homeGroups, dn, earliest (min depuis minuit), maxLegs, transfer, maxWait, minStay, latestBack (min, peut dépasser 1440) }
   function dayTrips(net, q) {
     const base = q.dn * DAY;
-    const outs = exploreFrom(net, { fromGroups: q.homeGroups, tMin: base + (q.earliest || 0), tMax: base + DAY - 1, maxLegs: q.maxLegs, transfer: q.transfer, maxWait: q.maxWait, tickets: q.tickets });
-    const backs = exploreTo(net, { toGroups: q.homeGroups, tMin: base, tMax: base + DAY - 1, maxLegs: q.maxLegs, transfer: q.transfer, maxWait: q.maxWait, tickets: q.tickets });
+    const f = { maxLegs: q.maxLegs, transfer: q.transfer, maxWait: q.maxWait, tickets: q.tickets, noBus: q.noBus, noCross: q.noCross, durMax: q.durMax };
+    const outs = exploreFrom(net, Object.assign({ fromGroups: q.homeGroups, tMin: base + (q.earliest || 0), tMax: base + DAY - 1 }, f));
+    const backs = exploreTo(net, Object.assign({ toGroups: q.homeGroups, tMin: base, tMax: base + DAY - 1 }, f));
     const backBy = new Map(backs.map((b) => [b.g, b.list]));
     const latest = base + (q.latestBack || DAY + 90);
     const minStay = q.minStay == null ? 120 : q.minStay;
@@ -977,7 +1125,9 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
   }
 
 
-  /* ---------- Trains complets (aucune place MAX, même avec un billet plus long) ---------- */
+  /* ---------- Trains complets (aucune place MAX, même avec un billet plus long) ----------
+     On ignore les trains où MAX n'existe pas (cars, Intercités sans réservation) : ils ne sont jamais « libres ». */
+  const eligible = (net, t) => !t.bad && (!net.maxAxes || net.maxAxes.has(t.axe));
   function freeOn(t, a, b, q) {
     if (!t.free) return false;
     for (const e of t.free) if (e.o === a && e.d === b && allowed(q, e)) return true;
@@ -988,7 +1138,7 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     if (!net.trainsByDay) return null;
     const out = new Map();
     for (const dn of [q.dn - 1, q.dn]) for (const t of net.trainsByDay.get(dn) || []) {
-      if (t.bad) continue;
+      if (!eligible(net, t)) continue;
       let best = null; let anyFree = false;
       for (const a of q.fromCodes) {
         const ia = t.idx.get(a); if (ia === undefined || t.st[ia].dep === undefined) continue;
@@ -1002,6 +1152,7 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
       }
       if (anyFree || !best) continue;
       if (best.dep < q.tMin || best.dep >= (q.dn + 1) * DAY) continue;
+      if (!okJ(q, { arr: best.arr, dur: best.arr - best.dep })) continue;
       const k = best.o + best.d + best.dep + '-' + best.arr;
       const m = out.get(k);
       if (m) m.nums.push(t.train);
@@ -1023,7 +1174,7 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     let r = net._od.get(key); if (r) return r;
     r = BUCKETS.map(() => [0, 0]);
     for (const list of net.trainsByNum.values()) for (const t of list) {
-      if (t.bad) continue;
+      if (!eligible(net, t)) continue;
       const ia = t.idx.get(o); const ib = t.idx.get(d);
       if (ia === undefined || ib === undefined || ia >= ib) continue;
       const b = bucketOf(t.dn - q.todayDn); if (b < 0) continue;
@@ -1080,8 +1231,75 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     if (tn === 1) parts.push(tf ? 'ce même train a des places MAX à la date plus proche' : 'ce même train n’a pas de place MAX non plus à la date plus proche');
     else if (tn) parts.push('ce même train a des places MAX sur ' + tf + ' des ' + tn + ' dates plus proches');
     if (pOd !== null) parts.push('sur ce trajet, ' + Math.round(near[1] / near[0] * 100) + ' % des trains ont des places à J-0…3 contre ' + Math.round(now[1] / now[0] * 100) + ' % à J-' + BUCKETS[b][0] + '…' + Math.min(BUCKETS[b][1], 30));
-    basis = 'Estimation sur les données du jour : ' + parts.join(' ; ') + '.';
+    basis = 'Estimation sur les données du jour : ' + parts.join(', et ') + '.';
     return { p, level: levelOf(p), source: 'jour', n: tn, basis };
+  }
+
+
+  /* ---------- Profil d'un trajet : part des trains avec place MAX selon le nombre de jours avant le départ ----------
+     Chaque train n'est compté qu'une fois (libre si au moins un couple de gares demandé est libre). */
+  function routeProfile(net, q) {
+    if (!net.trainsByDay) return null;
+    const key = [...q.fromCodes].join(',') + '>' + [...q.toCodes].join(',') + '|' + (q.tickets || 'all') + '|' + q.todayDn;
+    net._rp = net._rp || new Map();
+    let r = net._rp.get(key); if (r) return r;
+    r = BUCKETS.map(() => [0, 0]);
+    for (const [dn, list] of net.trainsByDay) {
+      const b = bucketOf(dn - q.todayDn); if (b < 0) continue;
+      for (const t of list) {
+        if (!eligible(net, t)) continue;
+        let served = false; let free = false;
+        for (const a of q.fromCodes) {
+          const ia = t.idx.get(a); if (ia === undefined || t.st[ia].dep === undefined) continue;
+          for (const c of q.toCodes) {
+            const ib = t.idx.get(c); if (ib === undefined || ib <= ia || t.st[ib].arr === undefined) continue;
+            served = true; if (freeOn(t, a, c, q)) { free = true; break; }
+          }
+          if (free) break;
+        }
+        if (served) { r[b][0]++; if (free) r[b][1]++; }
+      }
+    }
+    net._rp.set(key, r);
+    return r;
+  }
+
+  /* ---------- Train suivi : 'free' (place MAX, y compris billet plus long si autorisé), 'full', ou 'gone' (absent des données) ---------- */
+  function trainStatus(net, item, q) {
+    if (!net.trainsByDay) return null;
+    for (const t of net.trainsByDay.get(item.dn) || []) {
+      if (t.bad || !item.nums.includes(t.train)) continue;
+      const ia = t.idx.get(item.o); const ib = t.idx.get(item.d);
+      if (ia === undefined || ib === undefined || ib <= ia) continue;
+      return freeOn(t, item.o, item.d, q) ? 'free' : 'full';
+    }
+    return 'gone';
+  }
+
+  /* ---------- Week-ends : aller et retour gratuits ----------
+     q : { homeGroups, outDays:[{dn, from, to}], backDays:[{dn, from, to}], maxLegs, transfer, maxWait, tickets, noBus, noCross, durMax, minStay } */
+  function weekendTrips(net, q) {
+    const outs = new Map(); const backs = new Map();
+    const push = (m, g, list) => { let a = m.get(g); if (!a) m.set(g, a = []); a.push(...list); };
+    for (const d of q.outDays) {
+      for (const x of exploreFrom(net, Object.assign({}, q, { fromGroups: q.homeGroups, tMin: d.dn * DAY + d.from, tMax: d.dn * DAY + d.to }))) push(outs, x.g, x.list);
+    }
+    for (const d of q.backDays) {
+      for (const x of exploreTo(net, Object.assign({}, q, { toGroups: q.homeGroups, tMin: d.dn * DAY + d.from, tMax: d.dn * DAY + d.to }))) push(backs, x.g, x.list);
+    }
+    const minStay = q.minStay == null ? 360 : q.minStay;
+    const res = [];
+    for (const [g, outList] of outs) {
+      const backList = backs.get(g); if (!backList) continue;
+      let best = null;
+      for (const o of outList) for (const b of backList) {
+        if (b.dep < o.arr + minStay) continue;
+        const stay = b.dep - o.arr; const score = stay - 45 * (o.changes + b.changes);
+        if (!best || score > best.score) best = { g, go: o, back: b, stay, score };
+      }
+      if (best) { best.nOut = outList.length; best.nBack = backList.length; res.push(best); }
+    }
+    return res.sort((a, b) => b.stay - a.stay);
   }
 
   /* ---------- TER / car : table des horaires types ---------- */
@@ -1152,6 +1370,7 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
         const last = j.legs[j.legs.length - 1]; const day = Math.floor(last.arr / DAY);
         let best = null;
         for (const [H, T] of pairs) {
+          if (q.noCross && H !== last.d) continue;
           const cross = H === last.d ? 0 : crossTime(net, last.d, H); if (!isFinite(cross)) continue;
           const ready = last.arr + Math.max(xfer, cross);
           for (const x of ter.deps(H, T, dayType(day))) {
@@ -1177,6 +1396,7 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
         const first = j.legs[0]; const day = Math.floor(first.dep / DAY);
         let best = null;
         for (const [S, H] of pairs) {
+          if (q.noCross && H !== first.o) continue;
           const cross = H === first.o ? 0 : crossTime(net, H, first.o); if (!isFinite(cross)) continue;
           const latest = first.dep - Math.max(xfer, cross);
           for (const x of ter.deps(S, H, dayType(day))) {
@@ -1191,7 +1411,8 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     }
     // on retire ce qu'un trajet 100 % MAX fait aussi bien, puis les options dominées
     const free = q.freeList || [];
-    const keep = opts.filter((o) => !free.some((f) => f.dep >= o.dep && f.arr <= o.arr));
+    const keep = opts.filter((o) => !free.some((f) => f.dep >= o.dep && f.arr <= o.arr) &&
+      (!q.noBus || !o.ter.car) && okJ(q, { arr: o.arr, dur: o.arr - o.dep }));
     keep.sort((a, b) => a.arr - b.arr || b.dep - a.dep);
     const out = [];
     for (const o of keep) {
@@ -1201,7 +1422,7 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     return out.sort((a, b) => a.dep - b.dep);
   }
 
-  const api = { DAY, hm, dayNum, isoOf, groupKey, parse, parseStops, build, attachGroups, crossTime, journeys, exploreFrom, exploreTo, dayTrips, pareto, allowed, fullTrains, releaseChance, dayType, terIndex, terOptions, BUCKETS, bucketOf };
+  const api = { DAY, hm, dayNum, isoOf, groupKey, parse, parseStops, build, attachGroups, crossTime, journeys, exploreFrom, exploreTo, dayTrips, pareto, allowed, fullTrains, releaseChance, dayType, terIndex, terOptions, BUCKETS, bucketOf, routeProfile, weekendTrips, okJ, trainStatus };
   root.QLEngine = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -1232,11 +1453,20 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
       const owner = h.split('.')[0]; const seg = (location.pathname.split('/')[1] || '').trim();
       return owner + '/' + (seg && !/\.html?$/i.test(seg) ? seg : owner + '.github.io');
     }
-    return 'naelbsb/Quai-libre';
+    return 'simonmuracciole/quai-libre';
   })();
   const DATA_BASE = 'https://raw.githubusercontent.com/' + DATA_REPO + '/donnees/';
   const BOOK_URL = 'https://www.sncf-connect.com/';
   const PREFS_KEY = 'quai-libre:v1';
+  const SUIVIS_KEY = 'quai-libre:suivis';
+  const BANNER_KEY = 'quai-libre:bandeau';
+  let FRAMED = false; try { FRAMED = window.top !== window.self; } catch (e) { FRAMED = true; }
+  // Adresse des liens partagés : le site lui-même, sinon (fichier local, aperçu) le site GitHub du dépôt
+  const SITE_URL = (function () {
+    if (/^https?:$/.test(location.protocol) && !FRAMED) return location.origin + location.pathname;
+    const [owner, repo] = DATA_REPO.split('/');
+    return 'https://' + owner.toLowerCase() + '.github.io/' + (repo.toLowerCase() === owner.toLowerCase() + '.github.io' ? '' : repo + '/');
+  })();
 
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -1270,6 +1500,9 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
   const titleCase = (s) => String(s || '').toLowerCase().replace(/(^|[\s\-'(/])([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase());
   let net = null;
   let places = new Map();
+  let slugByG = new Map(); let gBySlug = new Map();
+  const slugOf = (g) => slugByG.get(g) || '';
+  const gOfSlug = (x) => gBySlug.get(String(x || '').toLowerCase()) || null;
   const stationLabel = (c) => (ST[c] && ST[c][0]) || titleCase((net && net.names.get(c)) || c);
   const coordOf = (c) => (ST[c] ? [ST[c][1], ST[c][2]] : null);
 
@@ -1294,6 +1527,14 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
       p.hay = norm(p.label + ' ' + p.g + ' ' + p.codes.map(stationLabel).join(' '));
     }
     places = m;
+    // Identifiants lisibles pour les liens : paris, lyon, marseille-st-charles…
+    slugByG = new Map(); gBySlug = new Map();
+    for (const p of [...m.values()].sort((a, b) => b.n - a.n)) {
+      const base = norm(p.label.replace(/\s*\(.*\)\s*$/, '')).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'gare';
+      let sl = base; let i = 2;
+      while (gBySlug.has(sl)) sl = base + '-' + i++;
+      slugByG.set(p.g, sl); gBySlug.set(sl, p.g);
+    }
   }
 
   function suggest(q) {
@@ -1380,9 +1621,11 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
 
   /* ---------- État ---------- */
   const st = {
-    mode: 'trip', sort: 'dep', esort: 'dur', leg: 'out', open: 0, shown: 25, firstRun: true, autoDay: false,
-    lastTrip: null, lastExplore: null, calKey: '', calData: null, calToken: 0,
-    stats: null, ter: window.QL_TER ? E.terIndex(window.QL_TER) : null
+    tab: 'trains', mode: 'trip', sort: 'dep', esort: 'dur', wsort: 'stay', vsort: 'days', leg: 'out', open: 0, shown: 25, firstRun: true, autoDay: false,
+    lastTrip: null, lastExplore: null, lastWe: null, calKey: '', calData: null, calToken: 0, calSel: null,
+    stats: null, ter: window.QL_TER ? E.terIndex(window.QL_TER) : null,
+    theme: 'mer', we: null, weKey: '', weCache: null, envDay: null, envKey: '', envData: null,
+    suivis: [], svKey: '', bannerOff: null, pendingImport: null, imported: null, mapView: null, fullItems: [], onMapPick: null
   };
   const picker = {};
 
@@ -1390,10 +1633,12 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
   function savePrefs() {
     try {
       localStorage.setItem(PREFS_KEY, JSON.stringify({
-        mode: st.mode, from: picker.from.get(), to: picker.to.get(), changes: getChanges(),
+        tab: st.tab, mode: st.mode, from: picker.from.get(), to: picker.to.get(), changes: getChanges(),
         xchange: $('#in-xchange').checked, transfer: +$('#in-transfer').value, wait: +$('#in-wait').value,
         radius: +$('#in-radius').value, daytrip: $('#in-daytrip').checked,
-        tickets: $('#in-tickets').value, terMax: +$('#in-ter').value
+        tickets: $('#in-tickets').value, terMax: +$('#in-ter').value,
+        theme: st.theme, weOut: $('#in-weout').value, weBack: $('#in-weback').value,
+        arr: +$('#in-arr').value, dur: +$('#in-dur').value, nobus: $('#in-nobus').checked, nocross: $('#in-nocross').checked
       }));
     } catch (e) { /* stockage indisponible */ }
   }
@@ -1490,7 +1735,10 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     } catch (e) { /* on garde la table intégrée */ }
   }
   function rerender() {
-    if (st.mode === 'trip' && st.lastTrip) renderTrip();
+    st.svKey = '';
+    if (st.tab === 'trains' && st.mode === 'trip' && st.lastTrip) { renderTrip(); calendarTrip(st.lastTrip.fromG, st.lastTrip.toG, st.lastTrip.res.dn); }
+    else if (st.tab === 'suivis') renderSuivis();
+    renderBanner();
   }
 
   /* La SNCF republie une fois par jour : on vérifie au retour sur l'onglet et toutes les 30 min. */
@@ -1530,6 +1778,8 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     $('#reimport').hidden = info.kind === 'live';
     st.source = info.kind;
     st.processed = info.processed || null;
+    st.svKey = ''; st.envKey = ''; st.weKey = '';
+    importSuivis(true);
     setupDates();
     $('#results').setAttribute('aria-busy', 'false');
     run();
@@ -1594,41 +1844,69 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     for (let i = 5; i <= 22; i++) h += '<option value="' + pad(i) + ':00">' + i + ' h</option>';
     s.innerHTML = h;
   }
+  function fillArr() {
+    let h = '<option value="0">Indifférent</option>';
+    for (let i = 8; i <= 23; i++) h += '<option value="' + i * 60 + '">' + i + ' h</option>';
+    $('#in-arr').innerHTML = h + '<option value="1440">Minuit</option>';
+  }
+  function setSel(id, v, def) { const el = $('#' + id); el.value = String(v); if (el.value !== String(v)) el.value = String(def); }
 
-  function setMode(mode, focus) {
-    st.mode = mode;
-    for (const t of $$('.tab')) {
-      const on = t.dataset.mode === mode;
-      t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1;
-      if (on && focus) t.focus();
-    }
-    $('#f-from').hidden = mode === 'to';
-    $('#f-to').hidden = mode === 'from';
-    $('#swap').hidden = mode !== 'trip';
-    $('#fod').classList.toggle('single', mode !== 'trip');
-    $('#o-changes').hidden = mode !== 'trip';
-    $('#o-xchange').hidden = mode === 'trip';
-    $('#o-ret').hidden = mode !== 'trip';
-    $('#o-daytrip').hidden = mode !== 'from';
-    $('#o-ter').hidden = mode !== 'trip' || !st.ter;
+  function setTab(tab, focus) {
+    st.tab = tab;
+    applyLayout();
+    if (focus) { const t = $('#tab-' + tab); if (t) t.focus(); }
+  }
+  function setMode(mode) { st.mode = mode; applyLayout(); }
+  function applyLayout() {
+    const tab = st.tab; const mode = st.mode; const trains = tab === 'trains'; const trip = trains && mode === 'trip';
+    for (const t of $$('.tab')) { const on = t.dataset.tab === tab; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }
+    for (const b of $$('#modes [data-mode]')) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+    const form = $('#form'); form.dataset.tab = tab; form.hidden = tab === 'suivis';
+    $('#modes').hidden = !trains;
+    $('#f-from').hidden = tab === 'suivis' || (trains && mode === 'to');
+    $('#f-to').hidden = !(trains && mode !== 'from');
+    $('#swap').hidden = !trip;
+    $('#fod').classList.toggle('single', !trip);
+    $('#lbl-from').textContent = trains ? 'Départ' : 'Ville de départ';
+    $('#fwhen').hidden = !trains; $('#go').hidden = !trains;
+    $('#f-wedays').hidden = tab !== 'weekend'; $('#f-env').hidden = tab !== 'envies';
+    $('#o-changes').hidden = !trip;
+    $('#o-xchange').hidden = trip;
+    $('#o-ret').hidden = !trip;
+    $('#o-daytrip').hidden = !(trains && mode === 'from');
+    $('#o-ter').hidden = !(trip && st.ter);
+    $('#o-arr').hidden = !trains;
+    $('#o-weout').hidden = $('#o-weback').hidden = tab !== 'weekend';
     $('#go').textContent = mode === 'trip' ? 'Chercher' : mode === 'from' ? 'Voir les destinations' : 'Voir les départs possibles';
-    // La carte prend la place principale en exploration
-    const mapCard = $('#mapCard');
-    if (mode === 'trip') $('#side').appendChild(mapCard);
-    else $('#side').insertBefore(mapCard, $('#calCard'));
-    $('.main').classList.toggle('explore', mode !== 'trip');
+    // La carte passe en premier quand on explore (destinations, week-ends, envies)
+    const side = $('#side'); const mapCard = $('#mapCard'); const calCard = $('#calCard');
+    if (trip) side.appendChild(mapCard); else side.insertBefore(mapCard, calCard);
+    $('.main').classList.toggle('explore', !trip && tab !== 'suivis');
+    $('.main').classList.toggle('solo', tab === 'suivis');
+    side.hidden = tab === 'suivis';
+    calCard.hidden = tab === 'weekend';
     updateOptsSummary();
   }
+  function filterParts(withArr) {
+    const a = [];
+    const am = +$('#in-arr').value; if (withArr && am) a.push('arrivée avant ' + (am >= 1440 ? 'minuit' : am / 60 + ' h'));
+    if (+$('#in-dur').value) a.push($('#in-dur').selectedOptions[0].text + ' max');
+    if ($('#in-nobus').checked) a.push('sans car');
+    if ($('#in-nocross').checked) a.push('sans changer de gare');
+    return a;
+  }
   function updateOptsSummary() {
-    const parts = [];
-    if (st.mode === 'trip') { const c = getChanges(); parts.push(c === 0 ? 'direct uniquement' : plural(c, 'correspondance') + ' max'); }
+    const parts = []; const tab = st.tab; const trip = tab === 'trains' && st.mode === 'trip';
+    if (trip) { const c = getChanges(); parts.push(c === 0 ? 'direct uniquement' : plural(c, 'correspondance') + ' max'); }
     else parts.push($('#in-xchange').checked ? 'avec 1 correspondance' : 'directs');
+    if (tab === 'weekend') parts.push('aller ' + { fri15: 'ven. dès 15 h ou sam.', fri: 'ven. ou sam.', sat: 'sam.' }[$('#in-weout').value] + ', retour ' + ($('#in-weback').value === 'mon' ? 'dim. ou lun.' : 'dim.'));
     parts.push('corresp. ' + $('#in-transfer').selectedOptions[0].text);
     const rad = +$('#in-radius').value; if (rad) parts.push('gares à ' + rad + ' km');
-    if (st.mode === 'trip' && $('#in-ret').value) parts.push('retour ' + dateShort(E.dayNum($('#in-ret').value)));
-    if (st.mode === 'from' && $('#in-daytrip').checked) parts.push('aller-retour du jour');
+    if (trip && $('#in-ret').value) parts.push('retour ' + dateShort(E.dayNum($('#in-ret').value)));
+    if (tab === 'trains' && st.mode === 'from' && $('#in-daytrip').checked) parts.push('aller-retour du jour');
     const tk = $('#in-tickets').value; parts.push(tk === 'all' ? 'billets plus longs' : tk === 'down' ? 'billets plus longs (descente)' : 'sans billet plus long');
-    if (st.mode === 'trip' && +$('#in-ter').value && st.ter) parts.push('TER ≤ ' + $('#in-ter').selectedOptions[0].text.replace('Jusqu’à ', ''));
+    if (trip && +$('#in-ter').value && st.ter) parts.push('TER ≤ ' + $('#in-ter').selectedOptions[0].text.replace('Jusqu’à ', ''));
+    parts.push(...filterParts(tab === 'trains'));
     $('#optsSum').textContent = '· ' + parts.join(' · ');
   }
 
@@ -1639,25 +1917,44 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     if (tMin < now.abs + 5) tMin = now.abs + 5;
     return { tMin, tMax: dn * DAY + DAY - 1 };
   }
-  const opts = () => ({ transfer: +$('#in-transfer').value, maxWait: +$('#in-wait').value, tickets: $('#in-tickets').value });
+  function dayWindow(dn) { const now = parisNow(); return { tMin: Math.max(dn * DAY, now.abs + 5), tMax: dn * DAY + DAY - 1 }; }
+  // Filtres : durée maximale, sans car, sans changer de gare (partout) et « arriver avant » (onglet Trains, par jour)
+  function filterQ() {
+    const f = {};
+    const dm = +$('#in-dur').value; if (dm) f.durMax = dm;
+    if ($('#in-nobus').checked) f.noBus = true;
+    if ($('#in-nocross').checked) f.noCross = true;
+    return f;
+  }
+  const arrFor = (dn) => { const am = +$('#in-arr').value; return am ? { arrMax: dn * DAY + am } : {}; };
+  const filterKey = () => [$('#in-dur').value, $('#in-nobus').checked ? 1 : 0, $('#in-nocross').checked ? 1 : 0, $('#in-arr').value].join(',');
+  const opts = () => Object.assign({ transfer: +$('#in-transfer').value, maxWait: +$('#in-wait').value, tickets: $('#in-tickets').value }, filterQ());
+  const chanceCtx = () => ({ todayDn: parisNow().dn, stats: st.stats, tickets: $('#in-tickets').value });
 
   function run() {
-    if (!net) return;
+    if (!net) { if (st.tab === 'suivis') renderSuivis(); return; }
     savePrefs(); updateOptsSummary();
-    const dn = E.dayNum($('#in-date').value);
-    if (!isFinite(dn)) return;
-    if (st.mode === 'trip') runTrip(dn); else runExplore(dn);
+    if (st.tab === 'suivis') renderSuivis();
+    else if (st.tab === 'weekend') runWeekend();
+    else if (st.tab === 'envies') runEnvies();
+    else {
+      const dn = E.dayNum($('#in-date').value);
+      if (!isFinite(dn)) return;
+      if (st.mode === 'trip') runTrip(dn); else runExplore(dn);
+    }
     st.firstRun = false;
+    updateURL();
+    renderBanner();
   }
 
   /* ---------- Itinéraire ---------- */
-  function tripQuery(fromG, toG, dn) {
+  function tripQuery(fromG, toG, dn, whole) {
     const radius = +$('#in-radius').value;
     const fromGroups = expand(fromG, radius);
     const toGroups = expand(toG, radius);
     for (const g of toGroups) fromGroups.delete(g);
-    const w = windowFor(dn);
-    return Object.assign({ fromGroups, toGroups, tMin: w.tMin, tMax: w.tMax, maxLegs: getChanges() + 1 }, opts());
+    const w = whole ? dayWindow(dn) : windowFor(dn);
+    return Object.assign({ fromGroups, toGroups, tMin: w.tMin, tMax: w.tMax, maxLegs: getChanges() + 1 }, opts(), arrFor(dn));
   }
 
   function runTrip(dn) {
@@ -1679,7 +1976,7 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     const rdn = E.dayNum($('#in-ret').value);
     if (isFinite(rdn) && rdn >= dn) {
       const w = windowFor(rdn);
-      back = E.journeys(net, Object.assign({}, q, { fromGroups: q.toGroups, toGroups: q.fromGroups, tMin: w.tMin, tMax: w.tMax }));
+      back = E.journeys(net, Object.assign({}, q, { fromGroups: q.toGroups, toGroups: q.fromGroups, tMin: w.tMin, tMax: w.tMax, arrMax: undefined }, arrFor(rdn)));
       back.dn = rdn;
     } else st.leg = 'out';
     res.dn = dn;
@@ -1706,10 +2003,14 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     const fastest = cur.list.reduce((m, j) => (!m || j.dur < m.dur ? j : m), null);
     const nDirect = cur.list.filter((j) => j.changes === 0).length;
     const radius = +$('#in-radius').value;
+    const ft = filterParts(true);
+    const fx = st.leg === 'back' && T.back ? { k: 'r', f: T.toG, t: T.fromG, dn: T.back.dn } : { k: 'r', f: T.fromG, t: T.toG, dn: T.res.dn };
     let h = '<div class="res-head"><div><h2>' + esc(fromLbl) + ' → ' + esc(toLbl) + '</h2>' +
       '<p class="meta">' + esc(dateLong(cur.dn)) + ' · ' + (list.length ? plural(list.length, 'trajet gratuit', 'trajets gratuits') + (nDirect ? ' dont ' + plural(nDirect, 'direct') : '') : 'aucun trajet gratuit') +
       (radius ? ' · gares à moins de ' + radius + ' km incluses' : '') +
-      (st.autoDay && st.leg !== 'back' ? ' · premier jour avec des places MAX' : '') + '</p></div>';
+      (ft.length ? ' · ' + esc(ft.join(', ')) : '') +
+      (st.autoDay && st.leg !== 'back' ? ' · premier jour avec des places MAX' : '') + '</p>' +
+      (cur.dn >= parisNow().dn ? '<div class="head-act">' + followBtn(isFollowed(fx), 'data-follow-route', 'ce trajet') + '</div>' : '') + '</div>';
     if (list.length > 1) h += '<div class="pills" role="group" aria-label="Trier les trajets">' +
       [['dep', 'Départ'], ['dur', 'Durée'], ['chg', 'Correspondances']].map(([k, l]) => '<button type="button" data-sort="' + k + '" aria-pressed="' + (st.sort === k) + '">' + l + '</button>').join('') + '</div>';
     h += '</div>';
@@ -1730,6 +2031,7 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     st.terFirst = null;
     h += terHTML(cur, fg, tg, list);
     h += fullHTML(cur, fg, tg);
+    h += profileHTML(fg, tg, !list.length);
     $('#results').innerHTML = h;
     st.visible = list;
     if (!list.length && st.terFirst) {
@@ -1754,28 +2056,77 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
       return '<p class="note">Les trains complets et leur chance de libération s’affichent quand la page charge elle-même les données SNCF (site ou fichier quai-libre.html).</p>';
     }
     const w = windowFor(cur.dn);
-    const items = E.fullTrains(net, { fromCodes: codesOf(fromGroups), toCodes: codesOf(toGroups), dn: cur.dn, tMin: w.tMin, tickets: $('#in-tickets').value });
+    const items = E.fullTrains(net, Object.assign({ fromCodes: codesOf(fromGroups), toCodes: codesOf(toGroups), dn: cur.dn, tMin: w.tMin, tickets: $('#in-tickets').value }, filterQ(), arrFor(cur.dn)));
+    st.fullItems = items || [];
     if (!items || !items.length) return '';
     const today = parisNow().dn;
-    const ctx = { todayDn: today, stats: st.stats, tickets: $('#in-tickets').value };
+    const ctx = chanceCtx();
     for (const x of items) x.chance = E.releaseChance(net, x, ctx);
     const k = cur.dn - today;
     const hist = st.stats && st.stats.days ? ' Historique : ' + plural(st.stats.days, 'jour') + ' de publications archivées.' : ' L’historique se construit chaque matin sur GitHub : les estimations s’affineront.';
     return '<details class="full" open><summary>' + plural(items.length, 'train direct complet', 'trains directs complets') + ' ce matin <span class="sumv">· à guetter</span></summary>' +
       '<p class="note">' + (k > 0
-        ? 'Ces trains n’ont plus de place MAX à la publication du matin. Les places MAX se libèrent souvent à l’approche du départ : la pastille estime la chance que ça arrive d’ici le départ (' + esc(dateShort(cur.dn)) + ').' + esc(hist)
+        ? 'Ces trains n’ont plus de place MAX à la publication du matin. Les places MAX se libèrent souvent à l’approche du départ : la pastille estime la chance que ça arrive d’ici le départ (' + esc(dateShort(cur.dn)) + '). Suis un train pour savoir chaque matin s’il s’est libéré.' + esc(hist)
         : 'Ces trains n’avaient plus de place MAX ce matin. Des places peuvent se libérer dans la journée (annulations) : vérifie sur SNCF Connect, qui est à jour en temps réel.') + '</p>' +
-      '<ul class="fulls">' + items.map((x) => '<li><span class="fl-t">' + timeHTML(x.dep, cur.dn) + ' → ' + timeHTML(x.arr, cur.dn) + '</span><span class="fl-s">' + esc(stationLabel(x.o) + ' → ' + stationLabel(x.d)) + '</span><span class="chip">' + esc(modeShort(x.axe) + ' ' + x.nums.join(' / ')) + '</span>' +
+      '<ul class="fulls">' + items.map((x, i) => '<li><span class="fl-t">' + timeHTML(x.dep, cur.dn) + ' → ' + timeHTML(x.arr, cur.dn) + '</span><span class="fl-s">' + esc(stationLabel(x.o) + ' → ' + stationLabel(x.d)) + '</span><span class="fl-act"><span class="chip">' + esc(modeShort(x.axe) + ' ' + x.nums.join(' / ')) + '</span>' + (k > 0 ? followBtn(isFollowed(trainItem(x)), 'data-follow-train="' + i + '"', '', true) : '') + '</span>' +
         (k > 0 ? '<span class="fl-c">' + chanceChip(x.chance) + '<span class="fl-why">' + esc(x.chance.basis) + '</span></span>' : '') + '</li>').join('') + '</ul>' +
       '<div><a class="btn" href="' + BOOK_URL + '" target="_blank" rel="noopener">Vérifier sur SNCF Connect</a></div></details>';
   }
+
+  /* Profil du trajet : part des trains avec une place MAX selon le délai avant le départ (une seule série :
+     pas de légende, valeur au bout de chaque barre, détail au survol ou au focus). */
+  const PF_LBL = ['3 jours ou moins', '4 à 7 jours', '8 à 14 jours', '15 à 21 jours', '22 à 30 jours'];
+  const PF_TIP = ['à 3 jours ou moins du départ', 'à 4-7 jours du départ', 'à 8-14 jours du départ', 'à 15-21 jours du départ', 'à 22-30 jours du départ'];
+  const PF_WHEN = ['dans les 3 derniers jours avant le départ', 'entre 4 et 7 jours avant le départ', 'entre 8 et 14 jours avant le départ', 'entre 15 et 21 jours avant le départ', 'plus de 3 semaines avant le départ'];
+  function profileHTML(fromGroups, toGroups, open) {
+    if (!net.trainsByDay) return '';
+    const fc = codesOf(fromGroups); const tc = codesOf(toGroups);
+    const prof = E.routeProfile(net, { fromCodes: fc, toCodes: tc, todayDn: parisNow().dn, tickets: $('#in-tickets').value });
+    if (!prof) return '';
+    const total = prof.reduce((a, x) => a + x[0], 0);
+    if (total < 10) return '';
+    const sh = prof.map(([n, f]) => (n >= 3 ? f / n : null));
+    let msg = '';
+    if (sh[0] != null) {
+      let best = -1; let bi = -1;
+      for (let i = 0; i < 3; i++) if (sh[i] != null && sh[i + 1] != null && sh[i] - sh[i + 1] > best) { best = sh[i] - sh[i + 1]; bi = i; }
+      if (best >= 0.1) msg = 'Sur ce trajet, les places MAX se libèrent surtout ' + ['dans les 3 derniers jours avant le départ', 'à partir d’une semaine avant le départ', 'à partir de deux semaines avant le départ'][bi] + '.';
+      else if (sh[0] >= 0.5) msg = 'Sur ce trajet, il y a souvent des places MAX, même longtemps à l’avance.';
+      else msg = 'Sur ce trajet, les places MAX restent rares, même à l’approche du départ.';
+      if (sh[4] != null && sh[3] != null && sh[4] - sh[3] >= 0.08) msg += ' Il en reste aussi quelques-unes à plus de 3 semaines du départ, quand les réservations viennent d’ouvrir.';
+    }
+    let hist = '';
+    const R = st.stats && st.stats.r && st.stats.r.o;
+    if (R) {
+      const acc = [0, 0, 0, 0, 0]; let n = 0;
+      for (const a of fc) for (const b of tc) { const v = R[a + '>' + b]; if (v) v.forEach((x, i) => { acc[i] += x; n += x; }); }
+      if (n >= 5) hist = ' D’après l’historique (' + plural(n, 'place libérée observée', 'places libérées observées') + '), elles se sont surtout libérées ' + PF_WHEN[acc.indexOf(Math.max(...acc))] + '.';
+    }
+    const rows = prof.map(([n, f], i) => {
+      const p = n >= 3 ? f / n : null; const pct = p == null ? '–' : Math.round(p * 100) + ' %';
+      const tip = p == null ? 'Pas assez de trains ' + PF_TIP[i] : 'des ' + plural(n, 'train') + ' ' + PF_TIP[i] + ' ont une place MAX';
+      return '<li class="pf-row" tabindex="0" data-v="' + esc(p == null ? '' : pct) + '" data-tip="' + esc(tip) + '" aria-label="' + esc(PF_LBL[i] + ' avant le départ : ' + (p == null ? 'pas assez de trains' : pct + ' des ' + plural(n, 'train') + ' ont une place MAX')) + '" style="--p:' + (p == null ? 0 : p.toFixed(3)) + '">' +
+        '<span class="pf-l">' + esc(PF_LBL[i]) + '</span><span class="pf-track" aria-hidden="true"><span class="pf-bar"></span><span class="pf-v">' + esc(pct) + '</span></span></li>';
+    }).join('');
+    return '<details class="full prof"' + (open ? ' open' : '') + '><summary>Quand les places MAX apparaissent <span class="sumv">· sur ce trajet</span></summary>' +
+      (msg ? '<p class="note">' + esc(msg) + '</p>' : '') +
+      '<p class="pf-cap">Part des trains avec une place MAX ce matin, selon le nombre de jours avant leur départ</p>' +
+      '<ul class="pf">' + rows + '</ul>' +
+      '<p class="note">' + esc('Calculé sur ' + plural(total, 'train') + ' des 30 prochains jours.' + hist) + '</p></details>';
+  }
+
+  const STAR = (on) => '<svg viewBox="0 0 24 24" fill="' + (on ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.2 6.1L12 16.8l-5.5 2.9 1.2-6.1-4.5-4.2 6.1-.8z"/></svg>';
+  const followInner = (on, label) => STAR(on) + '<span>' + (on ? 'Suivi' : 'Suivre' + (label ? ' ' + label : '')) + '</span>';
+  const followBtn = (on, attr, label, small) => '<button type="button" class="btn follow' + (small ? ' small' : '') + '" ' + attr + ' data-label="' + esc(label || '') + '" aria-pressed="' + on + '">' + followInner(on, label) + '</button>';
+  function setFollowBtn(b, on) { b.setAttribute('aria-pressed', String(on)); b.innerHTML = followInner(on, b.dataset.label); }
+  const trainItem = (x) => ({ k: 't', o: x.o, d: x.d, dn: x.dn, nums: x.nums.slice(), dep: x.dep, arr: x.arr, axe: x.axe, train: x.train });
 
   /* TGV MAX jusqu'à une gare proche, puis TER ou car (ou l'inverse au départ). */
   function terHTML(cur, fromGroups, toGroups, freeList) {
     const maxTer = +$('#in-ter').value;
     if (!maxTer || !st.ter) return '';
     const w = windowFor(cur.dn);
-    const q = Object.assign({ fromGroups, toGroups, tMin: w.tMin, tMax: w.tMax, maxLegs: getChanges() + 1, maxTer, freeList }, opts());
+    const q = Object.assign({ fromGroups, toGroups, tMin: w.tMin, tMax: w.tMax, maxLegs: getChanges() + 1, maxTer, freeList }, opts(), arrFor(cur.dn));
     const list = E.terOptions(net, st.ter, q);
     if (!list.length) return '';
     const shown = list.slice(0, 12);
@@ -1815,6 +2166,7 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     if (+$('#in-radius').value < 60) h += '<button type="button" class="btn" data-setradius="' + (+$('#in-radius').value ? 60 : 30) + '">Inclure les gares à ' + (+$('#in-radius').value ? 60 : 30) + ' km</button>';
     if ($('#in-tickets').value !== 'all' && net.trainsByDay) h += '<button type="button" class="btn" data-settickets="all">Autoriser les billets plus longs</button>';
     if (+$('#in-ter').value < 150 && st.ter) h += '<button type="button" class="btn" data-setter="' + (+$('#in-ter').value ? 150 : 90) + '">TER ou car jusqu’à ' + (+$('#in-ter').value ? '2 h 30' : '1 h 30') + '</button>';
+    if (filterParts(true).length) h += '<button type="button" class="btn" data-clearfilters>Retirer les filtres</button>';
     return h + '</div></div>';
   }
 
@@ -1906,6 +2258,7 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
   /* ---------- Exploration ---------- */
   function runExplore(dn) {
     const mode = st.mode;
+    st.onMapPick = openTripTo;
     const g = mode === 'from' ? picker.from.get() : picker.to.get();
     if (!g) return renderMessage(mode === 'from' ? 'Choisis ta gare de départ' : 'Choisis ta destination', 'Tape le nom d’une ville pour voir toutes les possibilités gratuites.');
     const radius = +$('#in-radius').value;
@@ -1919,7 +2272,7 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
       res = { kind: 'day', list: E.dayTrips(net, Object.assign({ homeGroups: groups, dn, earliest, maxLegs, minStay: 120 }, opts())) };
     } else {
       const fn = mode === 'from' ? E.exploreFrom : E.exploreTo;
-      const q = Object.assign({ tMin: w.tMin, tMax: w.tMax, maxLegs }, opts());
+      const q = Object.assign({ tMin: w.tMin, tMax: w.tMax, maxLegs }, opts(), arrFor(dn));
       if (mode === 'from') q.fromGroups = groups; else q.toGroups = groups;
       res = { kind: mode, list: fn(net, q).map(summarize) };
     }
@@ -1935,6 +2288,10 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     const fastest = list.reduce((m, j) => (!m || j.dur < m.dur ? j : m), null);
     return { g: x.g, list, direct, fastest, n: list.length };
   }
+  const pillsHTML = (attr, sorts, cur) => '<div class="pills" role="group" aria-label="Trier">' + sorts.map(([k, l]) => '<button type="button" data-' + attr + '="' + k + '" aria-pressed="' + (cur === k) + '">' + l + '</button>').join('') + '</div>';
+  const byLabel = (a, b) => placeLabel(a.g).localeCompare(placeLabel(b.g), 'fr');
+  const moreHTML = (n, one, many) => '<button type="button" class="btn more" id="more">Afficher ' + plural(n, one, many) + '</button>';
+  function clearFiltersBtn(withArr) { return filterParts(withArr).length ? '<button type="button" class="btn" data-clearfilters>Retirer les filtres</button>' : ''; }
 
   function renderExplore() {
     const X = st.lastExplore; if (!X) return;
@@ -1942,68 +2299,542 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     let items = X.res.list.slice();
     const base = placeLabel(X.g);
     const nDirect = isDay ? 0 : items.filter((x) => x.direct.length).length;
+    const ft = filterParts(!isDay);
     let title, meta;
     if (isDay) { title = 'Aller-retour dans la journée depuis ' + base; meta = plural(items.length, 'destination') + ' avec au moins 2 h sur place'; }
     else if (X.mode === 'from') { title = 'Depuis ' + base; meta = plural(items.length, 'destination gratuite', 'destinations gratuites') + (nDirect ? ' · ' + nDirect + ' en direct' : ''); }
     else { title = 'Vers ' + base; meta = plural(items.length, 'gare de départ possible', 'gares de départ possibles') + (nDirect ? ' · ' + nDirect + ' en direct' : ''); }
+    if (ft.length) meta += ' · ' + ft.join(', ');
 
     const sorts = isDay ? [['stay', 'Temps sur place'], ['az', 'A → Z']] : [['dur', 'Plus rapide'], ['n', 'Plus de trains'], ['az', 'A → Z']];
-    if (!sorts.some((s) => s[0] === st.esort)) st.esort = sorts[0][0];
-    if (st.esort === 'az') items.sort((a, b) => placeLabel(a.g).localeCompare(placeLabel(b.g), 'fr'));
+    if (!sorts.some((x) => x[0] === st.esort)) st.esort = sorts[0][0];
+    if (st.esort === 'az') items.sort(byLabel);
     else if (st.esort === 'n') items.sort((a, b) => b.direct.length - a.direct.length || b.n - a.n);
     else if (st.esort === 'stay') items.sort((a, b) => b.stay - a.stay);
     else items.sort((a, b) => (a.direct.length ? 0 : 1) - (b.direct.length ? 0 : 1) || a.fastest.dur - b.fastest.dur);
 
     let h = '<div class="res-head"><div><h2>' + esc(title) + '</h2><p class="meta">' + esc(dateLong(X.dn)) + ' · ' + esc(meta) + '</p></div>';
-    if (items.length > 1) h += '<div class="pills" role="group" aria-label="Trier">' + sorts.map(([k, l]) => '<button type="button" data-esort="' + k + '" aria-pressed="' + (st.esort === k) + '">' + l + '</button>').join('') + '</div>';
+    if (items.length > 1) h += pillsHTML('esort', sorts, st.esort);
     h += '</div>';
     if (!items.length) {
-      h += '<div class="empty"><h3>Aucune place MAX trouvée ce jour-là</h3><p>' + (isDay ? 'Pas d’aller-retour possible avec au moins 2 h sur place. Essaie un autre jour ou active « Inclure 1 correspondance ».' : 'Essaie un autre jour dans le calendrier, ou active « Inclure 1 correspondance » dans les réglages.') + '</p></div>';
+      h += '<div class="empty"><h3>Aucune place MAX trouvée ce jour-là</h3><p>' + (isDay ? 'Pas d’aller-retour possible avec au moins 2 h sur place. Essaie un autre jour ou active « Inclure 1 correspondance ».' : 'Essaie un autre jour dans le calendrier, ou active « Inclure 1 correspondance » dans les réglages.') + '</p>' +
+        (clearFiltersBtn(!isDay) ? '<div class="suggest">' + clearFiltersBtn(!isDay) + '</div>' : '') + '</div>';
     } else {
       h += '<ul class="dests">' + items.slice(0, st.shown).map((x) => destHTML(x, X)).join('') + '</ul>';
-      if (items.length > st.shown) h += '<button type="button" class="btn more" id="more">Afficher ' + plural(items.length - st.shown, 'autre ville', 'autres villes') + '</button>';
+      if (items.length > st.shown) h += moreHTML(items.length - st.shown, 'autre ville', 'autres villes');
     }
     $('#results').innerHTML = h;
-    renderMap({ kind: 'explore', X, items });
+    renderMap({ kind: 'dests', origin: X.g, toward: X.mode, items: items.map((x) => ({ g: x.g, direct: isDay ? !x.go.changes && !x.back.changes : x.direct.length > 0, n: isDay ? 2 : Math.max(1, x.direct.length || 1) })) });
   }
+
+  const destItem = (g, info, big, small, chip, info2) => '<li><button type="button" class="dest" data-g="' + esc(g) + '"><span class="d-name">' + esc(placeLabel(g)) + '</span><span class="d-info">' + esc(info) + '</span>' +
+    (info2 ? '<span class="d-info2">' + esc(info2) + '</span>' : '') +
+    '<span class="d-right"><span class="d-big">' + esc(big) + '</span><span class="d-small">' + esc(small) + '</span>' + chip + '</span></button></li>';
+  const chipDirect = (direct) => (direct ? '<span class="chip ok">Direct</span>' : '<span class="chip via">1 corresp.</span>');
 
   function destHTML(x, X) {
-    const label = placeLabel(x.g);
-    let info, big, small, chip;
     if (X.res.kind === 'day') {
-      info = 'Aller ' + hhmm(x.go.dep) + ' → ' + hhmm(x.go.arr) + (x.go.changes ? ' (1 corresp.)' : '') + ' · Retour ' + hhmm(x.back.dep) + ' → ' + timeTxt(x.back.arr, X.dn) + (x.back.changes ? ' (1 corresp.)' : '');
-      big = dur(x.stay); small = 'sur place'; chip = '';
-    } else {
-      if (x.direct.length) {
-        const deps = x.direct.map((j) => j.dep);
-        info = plural(x.direct.length, 'train direct', 'trains directs') + (x.direct.length > 1 ? ' · départs de ' + hhmm(Math.min(...deps)) + ' à ' + hhmm(Math.max(...deps)) : ' · départ à ' + hhmm(deps[0]));
-        const nVia = x.n - x.direct.length; if (nVia) info += ' · +' + nVia + ' avec corresp.';
-      } else {
-        const j = x.fastest; const via = stationLabel(j.legs[0].d);
-        info = plural(x.n, 'option') + ' avec 1 correspondance · via ' + via;
-      }
-      big = dur(x.fastest.dur); small = 'le plus rapide';
-      chip = x.direct.length ? '<span class="chip ok">Direct</span>' : '<span class="chip via">1 corresp.</span>';
+      const info = 'Aller ' + hhmm(x.go.dep) + ' → ' + hhmm(x.go.arr) + (x.go.changes ? ' (1 corresp.)' : '') + ' · Retour ' + hhmm(x.back.dep) + ' → ' + timeTxt(x.back.arr, X.dn) + (x.back.changes ? ' (1 corresp.)' : '');
+      return destItem(x.g, info, dur(x.stay), 'sur place', '');
     }
-    return '<li><button type="button" class="dest" data-g="' + esc(x.g) + '"><span class="d-name">' + esc(label) + '</span><span class="d-info">' + esc(info) + '</span>' +
-      '<span class="d-right"><span class="d-big">' + esc(big) + '</span><span class="d-small">' + esc(small) + '</span>' + chip + '</span></button></li>';
+    let info;
+    if (x.direct.length) {
+      const deps = x.direct.map((j) => j.dep);
+      info = plural(x.direct.length, 'train direct', 'trains directs') + (x.direct.length > 1 ? ' · départs de ' + hhmm(Math.min(...deps)) + ' à ' + hhmm(Math.max(...deps)) : ' · départ à ' + hhmm(deps[0]));
+      const nVia = x.n - x.direct.length; if (nVia) info += ' · +' + nVia + ' avec corresp.';
+    } else {
+      info = plural(x.n, 'option') + ' avec 1 correspondance · via ' + stationLabel(x.fastest.legs[0].d);
+    }
+    return destItem(x.g, info, dur(x.fastest.dur), 'le plus rapide', chipDirect(x.direct.length > 0));
   }
 
+  function scrollToResults() {
+    $('#results').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }
+  // Ouvre l'onglet Trains sur un itinéraire précis (depuis une destination, un week-end, une envie ou un suivi)
+  function openTrip(o) {
+    picker.from.set(o.from); picker.to.set(o.to);
+    if (o.dn != null) $('#in-date').value = E.isoOf(o.dn);
+    $('#in-ret').value = o.ret != null ? E.isoOf(o.ret) : '';
+    if (o.minChanges && getChanges() < o.minChanges) $('#ch-' + Math.min(3, o.minChanges)).checked = true;
+    st.tab = 'trains'; st.mode = 'trip'; st.leg = 'out';
+    applyLayout();
+    run();
+    scrollToResults();
+  }
   function openTripTo(g) {
     const X = st.lastExplore; if (!X) return;
-    if (X.mode === 'from') { picker.to.set(g); picker.from.set(X.g); }
-    else { picker.from.set(g); picker.to.set(X.g); }
-    if (X.res.kind === 'day') { $('#in-ret').value = $('#in-date').value; if (!getChanges()) $('#ch-1').checked = true; }
-    if ($('#in-xchange').checked && getChanges() < 1) $('#ch-1').checked = true;
-    setMode('trip');
-    st.leg = 'out';
-    run();
-    $('#results').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    const isDay = X.res.kind === 'day';
+    openTrip({ from: X.mode === 'to' ? g : X.g, to: X.mode === 'to' ? X.g : g, dn: X.dn, ret: isDay ? X.dn : null, minChanges: $('#in-xchange').checked ? 1 : 0 });
   }
 
   function renderMessage(title, text) {
     $('#results').innerHTML = '<div class="empty"><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p></div>';
     renderMap(null);
+  }
+
+  /* ---------- Week-end : aller et retour gratuits ---------- */
+  const dowOf = (dn) => (dn + 3) % 7; // 0 = lundi
+  const dowShort = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', timeZone: 'UTC' });
+  const dayOfAbs = (abs) => dowShort.format(new Date(Math.floor(abs / DAY) * 864e5));
+  function weekendList() {
+    const now = parisNow(); const last = net.days[net.days.length - 1];
+    let fri = now.dn - dowOf(now.dn) + 4;
+    if (fri + 1 < now.dn) fri += 7;
+    const out = [];
+    for (let f = fri; f + 2 <= last; f += 7) out.push(f);
+    return out;
+  }
+  function weLabel(fri) {
+    const a = new Date(fri * 864e5); const b = new Date((fri + 2) * 864e5);
+    const ma = dFmtMonth.format(a); const mb = dFmtMonth.format(b);
+    return a.getUTCDate() + (ma !== mb ? ' ' + ma : '') + ' – ' + b.getUTCDate() + ' ' + mb;
+  }
+  function weekendQuery(fri, groups) {
+    const now = parisNow(); const last = net.days[net.days.length - 1];
+    const wo = $('#in-weout').value; const wb = $('#in-weback').value;
+    const win = (dn, from) => {
+      if (dn > last) return null;
+      const lo = Math.max(dn * DAY + from, now.abs + 5); const hi = dn * DAY + DAY - 1;
+      return hi > lo ? { dn, from: lo - dn * DAY, to: DAY - 1 } : null;
+    };
+    const outDays = [wo === 'sat' ? null : win(fri, wo === 'fri' ? 0 : 15 * 60), win(fri + 1, 0)].filter(Boolean);
+    const backDays = [win(fri + 2, 0), wb === 'mon' ? win(fri + 3, 0) : null].filter(Boolean);
+    return Object.assign({ homeGroups: groups, outDays, backDays, maxLegs: $('#in-xchange').checked ? 2 : 1, minStay: 720 }, opts());
+  }
+  function weCompute(fri, home, groups) {
+    const key = [home, $('#in-radius').value, $('#in-weout').value, $('#in-weback').value, $('#in-xchange').checked, $('#in-transfer').value, $('#in-wait').value, $('#in-tickets').value, filterKey(), st.processed, Math.floor(parisNow().abs / 60)].join('|');
+    if (st.weKey !== key) { st.weKey = key; st.weCache = new Map(); }
+    let r = st.weCache.get(fri);
+    if (!r) { r = E.weekendTrips(net, weekendQuery(fri, groups)); st.weCache.set(fri, r); }
+    return r;
+  }
+  function runWeekend() {
+    const home = picker.from.get();
+    st.onMapPick = openWeekendTrip;
+    const wes = weekendList();
+    if (st.we == null || !wes.includes(st.we)) st.we = wes.length ? wes[0] : null;
+    const groups = home ? expand(home, +$('#in-radius').value) : null;
+    $('#weList').innerHTML = wes.map((f) => {
+      const n = home ? weCompute(f, home, groups).length : null;
+      return '<button type="button" class="pick" data-we="' + f + '" aria-pressed="' + (f === st.we) + '">' + esc(weLabel(f)) + '<small>' + (n == null ? '' : n ? plural(n, 'destination') : 'aucune') + '</small></button>';
+    }).join('') || '<span class="note">Aucun week-end complet dans les 30 jours de données.</span>';
+    if (!home) return renderMessage('Choisis ta ville de départ', 'Quai Libre cherche les destinations où l’aller du week-end et le retour sont gratuits.');
+    if (st.we == null) return renderMessage('Pas de week-end dans les données', 'Les données SNCF couvrent les 30 prochains jours. Reviens demain matin.');
+    st.lastWe = { home, groups, fri: st.we, list: weCompute(st.we, home, groups) };
+    st.shown = 40;
+    renderWeekend();
+  }
+  function renderWeekend() {
+    const W = st.lastWe; if (!W) return;
+    const items = W.list.slice();
+    const sorts = [['stay', 'Temps sur place'], ['dur', 'Trajets courts'], ['az', 'A → Z']];
+    if (st.wsort === 'az') items.sort(byLabel);
+    else if (st.wsort === 'dur') items.sort((a, b) => (a.go.dur + a.back.dur) - (b.go.dur + b.back.dur));
+    else items.sort((a, b) => b.stay - a.stay);
+    const ft = filterParts(false);
+    let h = '<div class="res-head"><div><h2>Week-ends depuis ' + esc(placeLabel(W.home)) + '</h2><p class="meta">' + esc(weLabel(W.fri)) + ' · ' +
+      esc(plural(items.length, 'destination') + ' avec l’aller et le retour gratuits') + (ft.length ? ' · ' + esc(ft.join(', ')) : '') + '</p></div>';
+    if (items.length > 1) h += pillsHTML('wsort', sorts, st.wsort);
+    h += '</div>';
+    if (!items.length) {
+      h += '<div class="empty"><h3>Aucun week-end gratuit trouvé</h3><p>Essaie un autre week-end, une correspondance ou un retour le lundi.</p><div class="suggest">' +
+        (!$('#in-xchange').checked ? '<button type="button" class="btn" data-setx>Inclure 1 correspondance</button>' : '') +
+        ($('#in-weback').value !== 'mon' ? '<button type="button" class="btn" data-setweback="mon">Retour le lundi aussi</button>' : '') +
+        ($('#in-weout').value !== 'fri' ? '<button type="button" class="btn" data-setweout="fri">Partir dès vendredi matin</button>' : '') + clearFiltersBtn(false) + '</div></div>';
+    } else {
+      h += '<ul class="dests">' + items.slice(0, st.shown).map((x) => {
+        const info = 'Aller ' + dayOfAbs(x.go.dep) + ' ' + hhmm(x.go.dep) + ' → ' + hhmm(x.go.arr) + ' · Retour ' + dayOfAbs(x.back.dep) + ' ' + hhmm(x.back.dep) + ' → ' + hhmm(x.back.arr);
+        const info2 = plural(x.nOut, 'aller') + ' et ' + plural(x.nBack, 'retour') + ' gratuits ce week-end';
+        return destItem(x.g, info, Math.round(x.stay / 60) + ' h', 'sur place', chipDirect(!x.go.changes && !x.back.changes), info2);
+      }).join('') + '</ul>';
+      if (items.length > st.shown) h += moreHTML(items.length - st.shown, 'autre ville', 'autres villes');
+    }
+    $('#results').innerHTML = h;
+    renderMap({ kind: 'dests', origin: W.home, toward: 'from', items: items.map((x) => ({ g: x.g, direct: !x.go.changes && !x.back.changes, n: Math.min(x.nOut, x.nBack) })) });
+  }
+  function openWeekendTrip(g) {
+    const W = st.lastWe; if (!W) return;
+    const x = W.list.find((y) => y.g === g); if (!x) return;
+    openTrip({ from: W.home, to: g, dn: Math.floor(x.go.dep / DAY), ret: Math.floor(x.back.dep / DAY), minChanges: Math.max(x.go.changes, x.back.changes) });
+  }
+
+  /* ---------- Envies : destinations par thème sur 30 jours ---------- */
+  const THEMES = {
+    mer: { label: 'Mer', codes: 'FRMSC FRMBC FRTLN FRXHE FRXSK FRJCA FRXAT FRNIC FRXSY FRXAG FRXCU FRXPV FRXBU FRXCE FRARM FRBIQ FRXJZ FRAEF FRXBY FRXAC FRFCJ FRLRH FRLSO FRSNR FRJEE FREGR FREGS FREGU FRXSB FRBES FRLRT FRVNE FRXUY FRSBK FRMXN FRLAI FRADI FRAEA FRAEB FRETA FRCVU FRAEZ ESBST' },
+    montagne: { label: 'Montagne', codes: 'FRCMF FRNCY FRXAI FRGNB FRXAV FRQMU FRQAI FRHPG FRQBM FRHPN FRXVR FRAGR ITOCS FRXGF FRXSN FRHTZ FRXTS FRXEB FRXBC FRIHC FRIGZ FRIGV FRIGS FRGAT FRVDY FRDIE FRIFP FRLDE FRXTB FRXLT FRXTE FRFQF FRFQG FRFQH FRFQI FRFQK FRFQM FRXFX FRIMW FRNEU FRAUR FRFRA FRRNT FRXTD' },
+    etranger: { label: 'Étranger', test: (c) => !/^FR/.test(c) },
+    villes: { label: 'Grandes villes', codes: 'FRPLY FRPMO FRPNO FRPST FRPAZ FRPBE FRLPD FRLPE FRADJ FRLLE FRMSC FRXYT FRNIC FRNTE FRMPL FRSUF FRAEG FRBOJ FRRNS FRTLN FRRHE FRHHD FRAEZ FRABA FRGNB FRACL FRFNI FRXZP FRCFE FRAIE FRAET FRBES FRAFW FRXSH FRQAM FRAGQ FRADE FRABG FRTJB FRPGF FRLAB FRURD FRAEK FRENC FRAES FRAVG BEBMI LULUX CHGVA CHAJF CHAJP CHAJD DEFRH DESGT DEBEG DEMHG DEQKA DEFGB DEHBF ESBST ITMPG ITTRS ITBGD' }
+  };
+  for (const k in THEMES) if (THEMES[k].codes) THEMES[k].set = new Set(THEMES[k].codes.split(' '));
+  function inTheme(theme, g) {
+    const T = THEMES[theme]; if (!T) return false;
+    for (const c of net.gCodes.get(g) || []) if (T.test ? T.test(c) : T.set.has(c)) return true;
+    return false;
+  }
+  function envCompute(home) {
+    const now = parisNow();
+    const key = [home, $('#in-radius').value, $('#in-xchange').checked, $('#in-transfer').value, $('#in-wait').value, $('#in-tickets').value, filterKey(), st.processed, Math.floor(now.abs / 60)].join('|');
+    if (st.envKey === key && st.envData) return st.envData;
+    const groups = expand(home, +$('#in-radius').value);
+    const maxLegs = $('#in-xchange').checked ? 2 : 1;
+    const days = net.days.filter((dn) => dn >= now.dn);
+    const per = new Map();
+    for (const dn of days) {
+      const tMin = Math.max(dn * DAY, now.abs + 5); const tMax = dn * DAY + DAY - 1;
+      if (tMin > tMax) continue;
+      for (const x of E.exploreFrom(net, Object.assign({ fromGroups: groups, tMin, tMax, maxLegs }, opts()))) {
+        let m = per.get(x.g); if (!m) per.set(x.g, m = new Map());
+        let fastest = Infinity; let direct = 0;
+        for (const j of x.list) { if (j.dur < fastest) fastest = j.dur; if (!j.changes) direct++; }
+        m.set(dn, { n: x.list.length, direct, fastest });
+      }
+    }
+    st.envKey = key; st.envData = { home, groups, days, per };
+    return st.envData;
+  }
+  function envItems(D, theme, day) {
+    const out = [];
+    for (const [g, m] of D.per) {
+      if (!inTheme(theme, g)) continue;
+      if (day != null) { const v = m.get(day); if (v) out.push({ g, days: 1, directDays: v.direct ? 1 : 0, next: day, fastest: v.fastest, n: v.n, direct: v.direct }); continue; }
+      let days = 0; let directDays = 0; let next = Infinity; let fastest = Infinity;
+      for (const [dn, v] of m) { days++; if (v.direct) directDays++; if (dn < next) next = dn; if (v.fastest < fastest) fastest = v.fastest; }
+      out.push({ g, days, directDays, next, fastest });
+    }
+    return out;
+  }
+  function runEnvies() {
+    const home = picker.from.get();
+    st.onMapPick = openEnvTrip;
+    const D = home ? envCompute(home) : null;
+    for (const b of $$('#envList [data-theme]')) {
+      const k = b.dataset.theme;
+      b.setAttribute('aria-pressed', String(k === st.theme));
+      b.querySelector('small').textContent = D ? plural(envItems(D, k, null).length, 'ville') : '';
+    }
+    if (!D) { renderCalendarEmpty('Choisis ta ville de départ.'); return renderMessage('Choisis ta ville de départ', 'Quai Libre cherche, sur les 30 prochains jours, les destinations gratuites qui correspondent à ton envie.'); }
+    if (st.envDay != null && !D.days.includes(st.envDay)) st.envDay = null;
+    st.shown = 40;
+    renderEnvies();
+    calendarEnvies();
+  }
+  function renderEnvies() {
+    const D = st.envData; if (!D) return;
+    const T = THEMES[st.theme]; const day = st.envDay;
+    const items = envItems(D, st.theme, day);
+    const sorts = day != null ? [['dur', 'Plus rapide'], ['az', 'A → Z']] : [['days', 'Plus de jours'], ['next', 'Le plus tôt'], ['dur', 'Plus rapide']];
+    if (!sorts.some((x) => x[0] === st.vsort)) st.vsort = sorts[0][0];
+    if (st.vsort === 'az') items.sort(byLabel);
+    else if (st.vsort === 'next') items.sort((a, b) => a.next - b.next || b.days - a.days);
+    else if (st.vsort === 'dur') items.sort((a, b) => a.fastest - b.fastest);
+    else items.sort((a, b) => b.days - a.days || a.fastest - b.fastest);
+    const ft = filterParts(false);
+    let h = '<div class="res-head"><div><h2>' + esc(T.label) + ' depuis ' + esc(placeLabel(D.home)) + '</h2><p class="meta">' +
+      esc((day != null ? dateLong(day) : 'Sur les ' + plural(D.days.length, 'prochain jour', 'prochains jours')) + ' · ' + plural(items.length, 'destination gratuite', 'destinations gratuites') + (ft.length ? ' · ' + ft.join(', ') : '')) + '</p>' +
+      (day != null ? '<div class="head-act"><button type="button" class="btn small" data-envall>Voir tous les jours</button></div>' : '') + '</div>';
+    if (items.length > 1) h += pillsHTML('vsort', sorts, st.vsort);
+    h += '</div>';
+    if (!items.length) {
+      h += '<div class="empty"><h3>Aucune destination gratuite pour cette envie</h3><p>' + (day != null ? 'Choisis un autre jour dans le calendrier, ou affiche tous les jours.' : 'Essaie une autre envie, ou active « Inclure 1 correspondance » dans les réglages.') + '</p><div class="suggest">' +
+        (!$('#in-xchange').checked ? '<button type="button" class="btn" data-setx>Inclure 1 correspondance</button>' : '') + clearFiltersBtn(false) + '</div></div>';
+    } else {
+      h += '<ul class="dests">' + items.slice(0, st.shown).map((x) => {
+        if (day != null) return destItem(x.g, plural(x.n, 'trajet gratuit', 'trajets gratuits') + (x.direct ? ' dont ' + plural(x.direct, 'direct') : ' avec correspondance'), dur(x.fastest), 'le plus rapide', chipDirect(x.direct > 0));
+        const info = plural(x.days, 'jour') + ' sur ' + D.days.length + ' avec un trajet gratuit · prochain : ' + dateShort(x.next);
+        const info2 = x.directDays === x.days ? 'en direct' : x.directDays ? plural(x.directDays, 'jour') + ' en direct, les autres avec 1 correspondance' : 'avec 1 correspondance';
+        return destItem(x.g, info, dur(x.fastest), 'le plus rapide', chipDirect(x.directDays > 0), info2);
+      }).join('') + '</ul>';
+      if (items.length > st.shown) h += moreHTML(items.length - st.shown, 'autre ville', 'autres villes');
+    }
+    $('#results').innerHTML = h;
+    renderMap({ kind: 'dests', origin: D.home, toward: 'from', items: items.map((x) => ({ g: x.g, direct: x.directDays > 0, n: day != null ? Math.max(1, x.direct || 1) : Math.max(1, Math.round(x.days / 3)) })) });
+  }
+  function openEnvTrip(g) {
+    const D = st.envData; if (!D) return;
+    const m = D.per.get(g); if (!m) return;
+    const dn = st.envDay != null && m.has(st.envDay) ? st.envDay : Math.min(...m.keys());
+    const v = m.get(dn);
+    openTrip({ from: D.home, to: g, dn, ret: null, minChanges: v && !v.direct ? 1 : 0 });
+  }
+
+  /* ---------- Trajets suivis (enregistrés dans ce navigateur) ---------- */
+  const svId = (x) => (x.k === 'r' ? 'r|' + x.f + '|' + x.t + '|' + x.dn : 't|' + x.nums.join('/') + '|' + x.o + '|' + x.d + '|' + x.dn);
+  const validSv = (x) => !!x && isFinite(x.dn) && (x.k === 'r' ? typeof x.f === 'string' && typeof x.t === 'string' : x.k === 't' && Array.isArray(x.nums) && x.nums.length > 0 && !!x.o && !!x.d);
+  function loadSuivis() {
+    try { const x = JSON.parse(localStorage.getItem(SUIVIS_KEY) || 'null'); return x && Array.isArray(x.items) ? x.items.filter(validSv) : []; } catch (e) { return []; }
+  }
+  function saveSuivis() {
+    try { localStorage.setItem(SUIVIS_KEY, JSON.stringify({ v: 1, items: st.suivis.map((x) => { const y = Object.assign({}, x); delete y._s; return y; }) })); } catch (e) { /* stockage indisponible : la liste dure le temps de la visite */ }
+    st.svKey = '';
+    updateSuivisBadge();
+  }
+  function updateSuivisBadge() {
+    const n = st.suivis.length; const b = $('#suivisN');
+    b.hidden = !n; b.textContent = String(n);
+    $('#tab-suivis').setAttribute('aria-label', n ? 'Suivis : ' + plural(n, 'trajet') : 'Suivis');
+  }
+  const isFollowed = (x) => { const id = svId(x); return st.suivis.some((y) => svId(y) === id); };
+  function toggleFollow(x) {
+    const id = svId(x); const i = st.suivis.findIndex((y) => svId(y) === id);
+    if (i >= 0) st.suivis.splice(i, 1);
+    else {
+      const y = Object.assign({ at: Date.now() }, x);
+      const s0 = net ? svStatus(y) : null;
+      y.seen = { p: st.processed, free: !!(s0 && s0.free) };
+      st.suivis.push(y);
+    }
+    saveSuivis();
+    toast(i >= 0 ? 'Retiré de tes suivis' : 'Ajouté à tes suivis (onglet Suivis)');
+    return i < 0;
+  }
+  function cleanSuivis() {
+    const today = parisNow().dn; const n = st.suivis.length;
+    st.suivis = st.suivis.filter((x) => x.dn >= today);
+    if (st.suivis.length !== n) saveSuivis();
+  }
+  function resolveTrain(x) {
+    if (x.dep != null && x.axe && net.trainsByDay) return x;
+    for (const t of (net.trainsByDay && net.trainsByDay.get(x.dn)) || []) {
+      if (!x.nums.includes(t.train)) continue;
+      const ia = t.idx.get(x.o); const ib = t.idx.get(x.d);
+      if (ia === undefined || ib === undefined || ib <= ia) continue;
+      x.dep = t.st[ia].dep; x.arr = t.st[ib].arr; x.axe = t.axe; x.train = x.train || t.train;
+      break;
+    }
+    return x;
+  }
+  function svStatus(x) {
+    if (!net) return null;
+    const today = parisNow().dn;
+    if (x.k === 'r') {
+      if (!places.get(x.f) || !places.get(x.t)) return { gone: true };
+      const q = tripQuery(x.f, x.t, x.dn, true); q.cap = 120000;
+      const list = E.journeys(net, q).list;
+      const s = { free: list.length > 0, n: list.length, direct: list.filter((j) => !j.changes).length, first: list.length ? Math.min(...list.map((j) => j.dep)) : null };
+      if (!s.free && net.trainsByDay && x.dn > today) {
+        const items = E.fullTrains(net, Object.assign({ fromCodes: codesOf(q.fromGroups), toCodes: codesOf(q.toGroups), dn: x.dn, tMin: q.tMin, tickets: q.tickets }, filterQ(), arrFor(x.dn))) || [];
+        const ctx = chanceCtx();
+        for (const it of items) { const c = E.releaseChance(net, it, ctx); if (c.p != null && (!s.chance || c.p > s.chance.p)) s.chance = c; }
+      }
+      return s;
+    }
+    const r = E.trainStatus(net, x, { tickets: $('#in-tickets').value });
+    if (r === null) return { unknown: true };
+    if (r === 'gone') return { gone: true };
+    resolveTrain(x);
+    if (r === 'free') return { free: true };
+    return { free: false, chance: x.dn > today ? E.releaseChance(net, x, chanceCtx()) : null };
+  }
+  function svRefresh() {
+    if (!net) return;
+    const key = [st.processed, net.edges.length, getChanges(), JSON.stringify(opts()), $('#in-radius').value, $('#in-arr').value, st.suivis.length, Math.floor(parisNow().abs / 30), st.stats ? st.stats.updated : ''].join('|');
+    if (st.svKey === key) return;
+    st.svKey = key;
+    for (const x of st.suivis) x._s = svStatus(x);
+  }
+  function parisDayOf(d) {
+    const p = {}; for (const x of parisFmt.formatToParts(d)) p[x.type] = x.value;
+    return E.dayNum(p.year + '-' + p.month + '-' + p.day);
+  }
+  function morningTxt() {
+    const d = st.processed && st.processed !== 'import' ? new Date(st.processed) : null;
+    if (!d || isNaN(d)) return 'Dans les données chargées';
+    return parisDayOf(d) === parisNow().dn ? 'Ce matin' : 'Dans les données du ' + procDay.format(d);
+  }
+  function renderBanner() {
+    const box = $('#bannerWrap');
+    if (!net || !st.suivis.length || st.tab === 'suivis' || (st.processed && st.bannerOff === st.processed)) { box.hidden = true; return; }
+    cleanSuivis(); svRefresh();
+    const n = st.suivis.length;
+    const free = st.suivis.filter((x) => x._s && x._s.free);
+    if (!free.length) { box.hidden = true; return; }
+    const nNew = free.filter((x) => !x.seen || !x.seen.free).length;
+    let t = morningTxt() + ', ';
+    if (free.length === n) t += n === 1 ? 'ton trajet suivi a des places MAX' : 'tes ' + n + ' trajets suivis ont des places MAX';
+    else t += free.length + ' de tes ' + n + ' trajets suivis ' + (free.length > 1 ? 'ont' : 'a') + ' des places MAX';
+    if (nNew && nNew < free.length) t += ' (dont ' + plural(nNew, 'nouveau', 'nouveaux') + ')';
+    $('#bannerText').textContent = t + '.';
+    box.hidden = false;
+  }
+  function svHTML(x) {
+    const s = x._s || {};
+    const id = esc(svId(x));
+    const mt = morningTxt() === 'Ce matin' ? ' ce matin' : '';
+    let title, sub;
+    if (x.k === 'r') { title = placeLabel(x.f) + ' → ' + placeLabel(x.t); sub = dateLong(x.dn) + ' · tous les trains'; }
+    else { title = stationLabel(x.o) + ' → ' + stationLabel(x.d); sub = dateLong(x.dn) + ' · ' + (x.axe ? modeShort(x.axe) + ' ' : 'Train ') + x.nums.join(' / ') + (x.dep != null ? ' · ' + hhmm(x.dep) + ' → ' + hhmm(x.arr) : ''); }
+    let stat; let state = 'none';
+    if (!net) stat = '<span class="chip">Chargement des données…</span>';
+    else if (s.unknown) stat = '<span class="chip">Statut indisponible avec un fichier importé</span>';
+    else if (s.gone) { state = 'gone'; stat = '<span class="chip">' + (x.k === 't' ? 'Train absent des données du jour' : 'Gare absente des données du jour') + '</span>'; }
+    else if (s.free) {
+      state = 'free';
+      stat = '<span class="chip ok">' + (x.k === 'r' ? plural(s.n, 'trajet gratuit', 'trajets gratuits') + (s.direct ? ' dont ' + plural(s.direct, 'direct') : '') : 'Place MAX disponible') + mt + '</span>' +
+        (x.k === 'r' && s.first != null ? '<span class="sv-why">premier départ à ' + hhmm(s.first) + '</span>' : '');
+      if (!x.seen || !x.seen.free) stat = '<span class="chip star">Nouveau</span>' + stat;
+    } else stat = '<span class="chip">' + (x.k === 't' ? 'Complet' : 'Aucune place MAX') + mt + '</span>' + (s.chance ? chanceChip(s.chance) : '');
+    return '<li class="sv" data-state="' + state + '"><div><div class="sv-t">' + esc(title) + '</div><div class="sv-d">' + esc(sub) + '</div></div><div class="sv-s">' + stat + '</div>' +
+      (s.chance && !s.free ? '<div class="sv-why">' + esc(s.chance.basis) + '</div>' : '') +
+      '<div class="sv-act"><button type="button" class="btn small primary" data-sv-open="' + id + '">Voir les trajets</button><button type="button" class="btn small" data-sv-del="' + id + '">Ne plus suivre</button></div></li>';
+  }
+  function renderSuivis() {
+    cleanSuivis(); svRefresh();
+    st.onMapPick = null;
+    const items = st.suivis.slice().sort((a, b) => a.dn - b.dn || (a.k === b.k ? 0 : a.k === 'r' ? -1 : 1));
+    const nFree = items.filter((x) => x._s && x._s.free).length;
+    let h = '<div class="res-head"><div><h2>Trajets suivis</h2><p class="meta">' +
+      esc(items.length ? plural(items.length, 'trajet suivi', 'trajets suivis') + (net ? ' · ' + (nFree ? nFree + ' avec des places MAX' : 'aucun avec des places MAX') + ' (' + morningTxt().replace(/^Ce matin$/, 'données de ce matin').replace(/^Dans les /, '').toLowerCase() + ')' : '') : 'Aucun trajet suivi pour l’instant') + '</p></div></div>';
+    if (!items.length) {
+      h += '<div class="empty"><h3>Suis un trajet pour le retrouver ici</h3><p>Dans l’onglet Trains, le bouton « Suivre » garde un trajet (une date et deux villes) ou un train complet. Chaque matin, Quai Libre te dit ici, et en haut de la page, s’il a des places MAX.</p></div>';
+    } else {
+      h += '<ul class="svs">' + items.map(svHTML).join('') + '</ul>';
+      const share = matchMedia('(pointer: coarse)').matches && navigator.share;
+      h += '<section class="card sv-move"><h3>Retrouver tes suivis sur un autre appareil</h3><p>Ta liste est enregistrée dans ce navigateur, sur cet appareil. Ouvre le lien de transfert sur ton téléphone ou ton ordinateur : tes trajets suivis s’ajouteront à sa liste. Garde-le aussi comme sauvegarde.</p>' +
+        '<button type="button" class="btn primary" id="svLink">' + (share ? 'Envoyer le lien de transfert' : 'Copier le lien de transfert') + '</button></section>';
+    }
+    $('#results').innerHTML = h;
+    // Ce qui est affiché maintenant n'est plus « nouveau » à la prochaine visite
+    if (net) { let ch = false; for (const x of st.suivis) if (x._s && (!x.seen || x.seen.free !== !!x._s.free || x.seen.p !== st.processed)) { x.seen = { p: st.processed, free: !!x._s.free }; ch = true; } if (ch) { const k = st.svKey; saveSuivis(); st.svKey = k; } }
+    renderMap(null);
+  }
+  function openSuivi(x) {
+    if (x.k === 'r') return openTrip({ from: x.f, to: x.t, dn: x.dn, ret: null });
+    const f = net && net.group.get(x.o); const t = net && net.group.get(x.d);
+    if (f && t) openTrip({ from: f, to: t, dn: x.dn, ret: null });
+  }
+  function svToken(x) {
+    const d = E.isoOf(x.dn).replace(/-/g, '');
+    if (x.k === 'r') { const a = slugOf(x.f); const b = slugOf(x.t); return a && b ? ['r', a, b, d].join('.') : null; }
+    return ['t', x.o, x.d, d, x.nums.join('-')].join('.');
+  }
+  function svFromToken(tok) {
+    const p = String(tok).split('.');
+    const dn = /^\d{8}$/.test(p[3] || '') ? E.dayNum(p[3].slice(0, 4) + '-' + p[3].slice(4, 6) + '-' + p[3].slice(6)) : NaN;
+    if (!isFinite(dn)) return null;
+    if (p[0] === 'r' && p.length === 4) { const f = gOfSlug(p[1]); const t = gOfSlug(p[2]); return f && t ? { k: 'r', f, t, dn } : undefined; }
+    if (p[0] === 't' && p.length === 5 && /^[A-Z]{5}$/.test(p[1]) && /^[A-Z]{5}$/.test(p[2])) {
+      const nums = p[4].split('-').filter((n) => /^[0-9A-Za-z]{1,8}$/.test(n));
+      return nums.length ? { k: 't', o: p[1], d: p[2], dn, nums } : null;
+    }
+    return null;
+  }
+  // final = false : avant le chargement des données (des gares peuvent manquer), on réessaie après
+  function importSuivis(final) {
+    if (!st.pendingImport) return;
+    const rest = []; let added = 0; const today = parisNow().dn;
+    for (const tok of st.pendingImport) {
+      const x = svFromToken(tok);
+      if (x === undefined) { if (!final) rest.push(tok); continue; }
+      if (!x || x.dn < today) continue;
+      if (!isFollowed(x)) { st.suivis.push(Object.assign({ at: Date.now() }, x)); added++; }
+    }
+    st.pendingImport = rest.length ? rest : null;
+    st.imported = (st.imported || 0) + added;
+    if (added) saveSuivis();
+    if (!st.pendingImport) { toast(st.imported ? plural(st.imported, 'trajet suivi ajouté', 'trajets suivis ajoutés') + ' depuis le lien' : 'Ces trajets étaient déjà dans tes suivis'); st.imported = null; }
+  }
+  function transferURL() {
+    const toks = st.suivis.map(svToken).filter(Boolean);
+    return SITE_URL + '?onglet=suivis&suivis=' + encodeURIComponent(toks.join('~')).replace(/%7E/gi, '~');
+  }
+
+  /* ---------- Liens partageables : la recherche est dans l'adresse ---------- */
+  const TAB_SLUG = { weekend: 'week-end', envies: 'envies', suivis: 'suivis' };
+  const MODE_SLUG = { from: 'ou-aller', to: 'd-ou-partir' };
+  function urlParams() {
+    const p = new URLSearchParams();
+    if (st.tab !== 'trains') p.set('onglet', TAB_SLUG[st.tab]);
+    const f = picker.from.get(); const t = picker.to.get();
+    if (st.tab === 'trains') {
+      if (st.mode !== 'trip') p.set('mode', MODE_SLUG[st.mode]);
+      if (st.mode !== 'to' && f) p.set('de', slugOf(f));
+      if (st.mode !== 'from' && t) p.set('a', slugOf(t));
+      if ($('#in-date').value) p.set('date', $('#in-date').value);
+      if (st.mode === 'trip' && $('#in-ret').value) p.set('retour', $('#in-ret').value);
+      const after = $('#in-after').value; if (after && after !== '00:00') p.set('apres', String(+after.slice(0, 2)));
+      if (st.mode === 'trip') { const c = getChanges(); if (c !== 2) p.set('corresp', String(c)); }
+      else if ($('#in-xchange').checked) p.set('corresp', '1');
+      if (st.mode === 'from' && $('#in-daytrip').checked) p.set('journee', '1');
+      const am = +$('#in-arr').value; if (am) p.set('avant', String(am / 60));
+    } else if (st.tab === 'weekend' || st.tab === 'envies') {
+      if (f) p.set('de', slugOf(f));
+      if (st.tab === 'weekend') {
+        if (st.we != null) p.set('we', E.isoOf(st.we));
+        const wo = $('#in-weout').value; if (wo !== 'fri15') p.set('aller', wo === 'fri' ? 'vendredi' : 'samedi');
+        if ($('#in-weback').value === 'mon') p.set('retour', 'lundi');
+      } else {
+        p.set('theme', st.theme);
+        if (st.envDay != null) p.set('date', E.isoOf(st.envDay));
+      }
+      if ($('#in-xchange').checked) p.set('corresp', '1');
+    }
+    if (st.tab !== 'suivis') {
+      const dm = +$('#in-dur').value; if (dm) p.set('duree', String(dm / 60));
+      if ($('#in-nobus').checked) p.set('sanscar', '1');
+      if ($('#in-nocross').checked) p.set('memegare', '1');
+      const r = +$('#in-radius').value; if (r) p.set('rayon', String(r));
+    }
+    return p;
+  }
+  function updateURL() {
+    if (FRAMED) return;
+    const qs = urlParams().toString();
+    try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch (e) { /* adresse non modifiable ici */ }
+  }
+  function readURL() {
+    let p; try { p = new URLSearchParams(location.search); } catch (e) { return; }
+    if (!p.toString()) return;
+    if (p.has('suivis')) { st.tab = 'suivis'; st.pendingImport = p.get('suivis').split('~').filter(Boolean).slice(0, 80); return; }
+    const tab = { 'week-end': 'weekend', envies: 'envies', suivis: 'suivis' }[p.get('onglet')] || 'trains';
+    st.tab = tab;
+    st.mode = { 'ou-aller': 'from', 'd-ou-partir': 'to' }[p.get('mode')] || 'trip';
+    const de = gOfSlug(p.get('de')); if (de) picker.from.set(de);
+    const a = gOfSlug(p.get('a')); if (a) picker.to.set(a);
+    const iso = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '');
+    if (tab === 'trains') {
+      if (iso(p.get('date'))) { $('#in-date').value = p.get('date'); st.firstRun = false; }
+      $('#in-ret').value = iso(p.get('retour'));
+      const ap = +p.get('apres'); setSel('in-after', ap >= 5 && ap <= 22 ? pad(ap) + ':00' : '00:00', '00:00');
+      $('#in-daytrip').checked = p.get('journee') === '1';
+    }
+    const c = p.has('corresp') ? +p.get('corresp') : null;
+    if (tab === 'trains' && st.mode === 'trip') { const r = $('#ch-' + (c == null ? 2 : c)); if (r) r.checked = true; }
+    else $('#in-xchange').checked = c != null && c >= 1;
+    setSel('in-arr', tab === 'trains' && +p.get('avant') >= 8 && +p.get('avant') <= 24 ? +p.get('avant') * 60 : 0, 0);
+    setSel('in-dur', Math.round((+p.get('duree') || 0) * 60), 0);
+    $('#in-nobus').checked = p.get('sanscar') === '1';
+    $('#in-nocross').checked = p.get('memegare') === '1';
+    setSel('in-radius', +p.get('rayon') || 0, 0);
+    if (THEMES[p.get('theme')]) st.theme = p.get('theme');
+    if (tab === 'weekend') {
+      if (iso(p.get('we'))) st.we = E.dayNum(p.get('we'));
+      setSel('in-weout', { vendredi: 'fri', samedi: 'sat' }[p.get('aller')] || 'fri15', 'fri15');
+      setSel('in-weback', p.get('retour') === 'lundi' ? 'mon' : 'sun', 'sun');
+    }
+    if (tab === 'envies' && iso(p.get('date'))) st.envDay = E.dayNum(p.get('date'));
+  }
+  function shareText() {
+    const f = picker.from.get(); const t = picker.to.get();
+    const fl = f ? placeLabel(f) : ''; const tl = t ? placeLabel(t) : '';
+    const d = $('#in-date').value ? dateLong(E.dayNum($('#in-date').value)) : '';
+    if (st.tab === 'weekend') return 'Week-ends TGV MAX gratuits depuis ' + fl + (st.we != null ? ' (' + weLabel(st.we) + ')' : '');
+    if (st.tab === 'envies') return 'Idées de destinations TGV MAX gratuites depuis ' + fl + ' : ' + THEMES[st.theme].label.toLowerCase();
+    if (st.mode === 'from') return 'Destinations TGV MAX gratuites depuis ' + fl + ', ' + d;
+    if (st.mode === 'to') return 'Trajets TGV MAX gratuits vers ' + tl + ', ' + d;
+    return 'Trajets TGV MAX gratuits ' + fl + ' → ' + tl + ', ' + d;
+  }
+  let toastT = 0;
+  function toast(msg) {
+    const el = $('#toast'); el.textContent = msg; el.hidden = false;
+    clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2800);
+  }
+  async function shareLink(url, title, text) {
+    if (matchMedia('(pointer: coarse)').matches && navigator.share) {
+      try { await navigator.share({ title, text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(url); toast('Lien copié : colle-le dans un message ou un e-mail'); }
+    catch (e) { const b = $('#sharebox'); b.hidden = false; const i = $('#shareboxUrl'); i.value = url; i.focus(); i.select(); }
   }
 
   /* ---------- Calendrier ---------- */
@@ -2020,9 +2851,9 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
       const v = data ? data.get(dn) : undefined;
       let s = 'wait'; let c = ''; let aria = '';
       if (v) {
-        s = v.count ? (v.direct ? 'direct' : 'via') : 'none';
-        c = v.count ? String(v.count) : '0';
-        aria = v.count ? plural(v.count, v.unit) + (v.direct ? ' dont ' + v.direct + ' en direct' : ' avec correspondance') : 'aucune place';
+        if (v.count) { s = v.direct ? 'direct' : 'via'; c = String(v.count); aria = plural(v.count, v.unit) + (v.direct ? ' dont ' + v.direct + ' en direct' : ' avec correspondance'); }
+        else if (v.chance != null && v.chance >= 0.2) { const pc = Math.round(v.chance * 100); s = 'chance'; c = pc + '%'; aria = 'aucune place ce matin, chance de libération ≈ ' + pc + ' %'; }
+        else { s = 'none'; c = '0'; aria = 'aucune place'; }
       }
       const showMonth = day === 1 || dn === first;
       h += '<button type="button" class="cal-day' + (dn === now.dn ? ' today' : '') + '" data-day="' + dn + '" data-s="' + s + '" aria-pressed="' + (dn === selDn) + '" aria-label="' + esc(dFmtDow.format(dt) + ' ' + day + ' ' + dFmtMonth.format(dt) + (aria ? ' : ' + aria : '')) + '">' +
@@ -2035,14 +2866,16 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     $('#cal').innerHTML = '<p class="note">' + esc(msg) + '</p>';
     $('#calLegend').innerHTML = '';
   }
-  function setLegend(directLbl, viaLbl) {
+  function setLegend(directLbl, viaLbl, chanceLbl) {
     $('#calLegend').innerHTML = '<span><i style="background:var(--ok-bg);box-shadow:inset 0 0 0 2px var(--ok)"></i>' + esc(directLbl) + '</span>' +
       '<span><i style="background:var(--via-bg);box-shadow:inset 0 0 0 2px var(--via)"></i>' + esc(viaLbl) + '</span>' +
+      (chanceLbl ? '<span><i style="border:1px dashed var(--ok)"></i>' + esc(chanceLbl) + '</span>' : '') +
       '<span><i style="box-shadow:inset 0 0 0 1px var(--line)"></i>Rien</span>';
   }
 
   function computeCalendar(key, label, unit, perDay, selDn) {
     const token = ++st.calToken;
+    st.calSel = selDn;
     if (st.calKey === key && st.calData) { drawCal(selDn, label); return; }
     st.calKey = key; st.calData = new Map();
     drawCal(selDn, label);
@@ -2057,7 +2890,7 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
         const r = perDay(dn); r.unit = unit;
         st.calData.set(dn, r);
       }
-      drawCal(E.dayNum($('#in-date').value), label);
+      drawCal(st.calSel, label);
       if (i < days.length) setTimeout(step, 0);
     };
     setTimeout(step, 30);
@@ -2066,20 +2899,27 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
 
   function calendarTrip(fromG, toG, selDn) {
     const o = opts(); const c = getChanges(); const radius = +$('#in-radius').value; const after = $('#in-after').value;
-    const key = ['trip', fromG, toG, c, o.transfer, o.maxWait, radius, after, o.tickets, st.processed].join('|');
+    const key = ['trip', fromG, toG, c, o.transfer, o.maxWait, radius, after, o.tickets, filterKey(), st.processed, st.stats ? st.stats.updated : ''].join('|');
     $('#calTitle').textContent = 'Places sur 30 jours';
     $('#calSub').textContent = placeLabel(fromG) + ' → ' + placeLabel(toG);
-    setLegend('Train direct', 'Avec correspondance');
+    setLegend('Train direct', 'Avec correspondance', net.trainsByDay ? 'Complet, place probable' : null);
+    const today = parisNow().dn; const ctx = chanceCtx();
     computeCalendar(key, 'Trajets gratuits par jour', 'trajet', (dn) => {
       const q = tripQuery(fromG, toG, dn);
       q.cap = 120000;
       const r = E.journeys(net, q);
-      return { count: r.list.length, direct: r.list.filter((j) => j.changes === 0).length };
+      const out = { count: r.list.length, direct: r.list.filter((j) => j.changes === 0).length };
+      // Jour sans place : le meilleur train complet a-t-il une bonne chance de se libérer ?
+      if (!out.count && net.trainsByDay && dn > today) {
+        const items = E.fullTrains(net, Object.assign({ fromCodes: codesOf(q.fromGroups), toCodes: codesOf(q.toGroups), dn, tMin: q.tMin, tickets: q.tickets }, filterQ(), arrFor(dn))) || [];
+        for (const it of items) { const ch = E.releaseChance(net, it, ctx); if (ch.p != null && (out.chance == null || ch.p > out.chance)) out.chance = ch.p; }
+      }
+      return out;
     }, selDn);
   }
   function calendarExplore(g, groups, selDn) {
     const o = opts(); const maxLegs = $('#in-xchange').checked ? 2 : 1; const mode = st.mode; const day = mode === 'from' && $('#in-daytrip').checked; const after = $('#in-after').value;
-    const key = ['exp', mode, g, maxLegs, o.transfer, o.maxWait, $('#in-radius').value, day, after, o.tickets, st.processed].join('|');
+    const key = ['exp', mode, g, maxLegs, o.transfer, o.maxWait, $('#in-radius').value, day, after, o.tickets, filterKey(), st.processed].join('|');
     $('#calTitle').textContent = day ? 'Allers-retours par jour' : mode === 'from' ? 'Destinations par jour' : 'Origines par jour';
     $('#calSub').textContent = placeLabel(g);
     setLegend(day ? 'Possible' : 'Au moins un direct', 'Avec correspondance');
@@ -2091,11 +2931,22 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
         const r = E.dayTrips(net, Object.assign({ homeGroups: groups, dn, earliest, maxLegs, minStay: 120 }, o));
         return { count: r.length, direct: r.filter((x) => !x.go.changes && !x.back.changes).length };
       }
-      const q = Object.assign({ tMin: w.tMin, tMax: w.tMax, maxLegs }, o);
+      const q = Object.assign({ tMin: w.tMin, tMax: w.tMax, maxLegs }, o, arrFor(dn));
       if (mode === 'from') q.fromGroups = groups; else q.toGroups = groups;
       const r = (mode === 'from' ? E.exploreFrom : E.exploreTo)(net, q);
       return { count: r.length, direct: r.filter((x) => x.list.some((j) => j.changes === 0)).length };
     }, selDn);
+  }
+  function calendarEnvies() {
+    const D = st.envData; if (!D) return;
+    $('#calTitle').textContent = 'Jours avec des places';
+    $('#calSub').textContent = THEMES[st.theme].label + ' depuis ' + placeLabel(D.home);
+    setLegend('Au moins un direct', 'Avec correspondance');
+    computeCalendar('env|' + st.envKey + '|' + st.theme, 'Destinations par jour, touche un jour pour filtrer', 'destination', (dn) => {
+      let count = 0; let direct = 0;
+      for (const [g, m] of D.per) { const v = m.get(dn); if (!v || !inTheme(st.theme, g)) continue; count++; if (v.direct) direct++; }
+      return { count, direct };
+    }, st.envDay);
   }
 
   /* ---------- Carte ---------- */
@@ -2105,6 +2956,7 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
   const codeXY = (c) => { const xy = coordOf(c); return xy ? proj(xy[0], xy[1]) : null; };
 
   function renderMap(view) {
+    st.mapView = view;
     const box = $('#map');
     const w = Math.max(220, box.clientWidth || 320);
     const s = FR.W / w; // unités SVG par pixel écran
@@ -2140,21 +2992,19 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
       }
       sub = dateShort(Math.floor(j.dep / DAY)) + ' · ' + hhmm(j.dep) + ' → ' + hhmm(j.arr);
       legend = '<span><i style="background:var(--surface);box-shadow:inset 0 0 0 3px var(--ink)"></i>Départ / arrivée</span><span><i style="background:var(--led);box-shadow:inset 0 0 0 2px var(--ink)"></i>Correspondance</span>';
-    } else if (view && view.kind === 'explore') {
-      const X = view.X; const o = placeXY(X.g);
+    } else if (view && view.kind === 'dests') {
+      const o = placeXY(view.origin);
       const pts = [];
       for (const x of view.items) {
         const xy = placeXY(x.g); if (!xy) continue;
-        const direct = X.res.kind === 'day' ? !x.go.changes : x.direct.length > 0;
-        const n = X.res.kind === 'day' ? 2 : Math.max(1, x.direct.length || 1);
-        pts.push({ g: x.g, xy, direct, r: Math.min(8, 3 + Math.sqrt(n) * 1.1) });
+        pts.push({ g: x.g, xy, direct: x.direct, r: Math.min(8, 3 + Math.sqrt(x.n || 1) * 1.1) });
       }
       if (o) for (const p of pts) if (p.direct) over += '<line class="m-ray" x1="' + f(o[0]) + '" y1="' + f(o[1]) + '" x2="' + f(p.xy[0]) + '" y2="' + f(p.xy[1]) + '"/>';
       pts.sort((a, b) => (a.direct ? 1 : 0) - (b.direct ? 1 : 0));
       for (const p of pts) over += '<g class="m-hit" data-g="' + esc(p.g) + '" tabindex="-1"><title>' + esc(placeLabel(p.g)) + '</title><circle class="' + (p.direct ? 'm-direct' : 'm-via') + '" cx="' + f(p.xy[0]) + '" cy="' + f(p.xy[1]) + '" r="' + f(p.r * s) + '"/></g>';
-      if (o) { over += '<circle class="m-origin" cx="' + f(o[0]) + '" cy="' + f(o[1]) + '" r="' + f(7 * s) + '"/>' + label(o, placeLabel(X.g).replace(/ \(.*\)$/, ''), o[0] > FR.W * 0.68); }
-      sub = plural(pts.length, X.mode === 'to' ? 'origine' : 'ville');
-      legend = '<span><i style="background:var(--led);box-shadow:inset 0 0 0 2px var(--ink)"></i>' + (X.mode === 'to' ? 'Destination' : 'Départ') + '</span><span><i style="background:var(--ok)"></i>Direct</span><span><i style="background:var(--surface);box-shadow:inset 0 0 0 2px var(--via)"></i>Avec correspondance</span>';
+      if (o) { over += '<circle class="m-origin" cx="' + f(o[0]) + '" cy="' + f(o[1]) + '" r="' + f(7 * s) + '"/>' + label(o, placeLabel(view.origin).replace(/ \(.*\)$/, ''), o[0] > FR.W * 0.68); }
+      sub = plural(pts.length, view.toward === 'to' ? 'origine' : 'ville');
+      legend = '<span><i style="background:var(--led);box-shadow:inset 0 0 0 2px var(--ink)"></i>' + (view.toward === 'to' ? 'Destination' : 'Départ') + '</span><span><i style="background:var(--ok)"></i>Direct</span><span><i style="background:var(--surface);box-shadow:inset 0 0 0 2px var(--via)"></i>Avec correspondance</span>';
     }
     box.innerHTML = '<svg viewBox="0 0 ' + FR.W + ' ' + FR.H + '" role="img" aria-label="Carte des gares TGV MAX"><path class="m-land" d="' + FR.d + '"/><g>' + base + '</g><g>' + over + '</g></svg>';
     $('#mapSub').textContent = sub;
@@ -2163,35 +3013,77 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
 
   /* ---------- Événements ---------- */
   function bind() {
-    picker.from = Combo($('#in-from'), $('#lb-from'), () => { if (net && (st.mode !== 'trip' || picker.to.get())) run(); });
+    picker.from = Combo($('#in-from'), $('#lb-from'), () => { if (net && (st.tab !== 'trains' || st.mode !== 'trip' || picker.to.get())) run(); });
     picker.to = Combo($('#in-to'), $('#lb-to'), () => { if (net && (st.mode !== 'trip' || picker.from.get())) run(); });
 
     $('#form').addEventListener('submit', (e) => { e.preventDefault(); run(); });
     $('#swap').addEventListener('click', () => { const a = picker.from.get(); const b = picker.to.get(); picker.from.set(b); picker.to.set(a); run(); });
-    $('.tabs').addEventListener('click', (e) => { const t = e.target.closest('.tab'); if (!t) return; setMode(t.dataset.mode); run(); });
+    $('.tabs').addEventListener('click', (e) => { const t = e.target.closest('.tab'); if (!t) return; setTab(t.dataset.tab); run(); });
     $('.tabs').addEventListener('keydown', (e) => {
       const tabs = $$('.tab'); const i = tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true');
       let n = -1;
       if (e.key === 'ArrowRight') n = (i + 1) % tabs.length; else if (e.key === 'ArrowLeft') n = (i + tabs.length - 1) % tabs.length;
-      if (n >= 0) { e.preventDefault(); setMode(tabs[n].dataset.mode, true); run(); }
+      if (n >= 0) { e.preventDefault(); setTab(tabs[n].dataset.tab, true); run(); }
     });
-    for (const id of ['in-date', 'in-after', 'in-transfer', 'in-wait', 'in-radius', 'in-ret', 'in-xchange', 'in-daytrip', 'in-tickets', 'in-ter']) $('#' + id).addEventListener('change', () => { if (id === 'in-ret' && $('#in-ret').value) st.leg = 'out'; run(); });
+    $('#modes').addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (!b) return; setMode(b.dataset.mode); run(); });
+    $('#weList').addEventListener('click', (e) => { const b = e.target.closest('[data-we]'); if (!b) return; st.we = +b.dataset.we; run(); });
+    $('#envList').addEventListener('click', (e) => { const b = e.target.closest('[data-theme]'); if (!b) return; st.theme = b.dataset.theme; run(); });
+    for (const id of ['in-date', 'in-after', 'in-transfer', 'in-wait', 'in-radius', 'in-ret', 'in-xchange', 'in-daytrip', 'in-tickets', 'in-ter', 'in-weout', 'in-weback', 'in-arr', 'in-dur', 'in-nobus', 'in-nocross']) {
+      $('#' + id).addEventListener('change', () => { if (id === 'in-ret' && $('#in-ret').value) st.leg = 'out'; run(); });
+    }
     for (const r of $$('input[name="changes"]')) r.addEventListener('change', run);
     $('#ret-clear').addEventListener('click', () => { $('#in-ret').value = ''; st.leg = 'out'; run(); });
     $('#reimport').addEventListener('click', () => showImport(null, true));
+    $('#share').addEventListener('click', () => {
+      if (st.tab === 'suivis' && st.suivis.length) return shareLink(transferURL(), 'Mes trajets suivis TGV MAX', 'Ouvre ce lien pour retrouver mes trajets suivis sur Quai Libre.');
+      const qs = urlParams().toString();
+      shareLink(SITE_URL + (qs ? '?' + qs : ''), 'Quai Libre', shareText());
+    });
+    $('#shareboxClose').addEventListener('click', () => { $('#sharebox').hidden = true; });
+    $('#bannerGo').addEventListener('click', () => { setTab('suivis'); run(); window.scrollTo({ top: 0 }); });
+    $('#bannerX').addEventListener('click', () => {
+      st.bannerOff = st.processed;
+      try { localStorage.setItem(BANNER_KEY, String(st.processed)); } catch (e) { /* rien */ }
+      $('#bannerWrap').hidden = true;
+    });
 
     $('#results').addEventListener('click', async (e) => {
       const t = e.target;
       const sort = t.closest('[data-sort]'); if (sort) { st.sort = sort.dataset.sort; st.open = 0; renderTrip(); return; }
       const esort = t.closest('[data-esort]'); if (esort) { st.esort = esort.dataset.esort; renderExplore(); return; }
+      const wsort = t.closest('[data-wsort]'); if (wsort) { st.wsort = wsort.dataset.wsort; renderWeekend(); return; }
+      const vsort = t.closest('[data-vsort]'); if (vsort) { st.vsort = vsort.dataset.vsort; renderEnvies(); return; }
       const leg = t.closest('[data-leg]'); if (leg) { st.leg = leg.dataset.leg; st.open = 0; renderTrip(); return; }
-      if (t.closest('#more')) { st.shown += st.mode === 'trip' ? 25 : 40; if (st.mode === 'trip') renderTrip(); else renderExplore(); return; }
+      if (t.closest('#more')) {
+        if (st.tab === 'weekend') { st.shown += 40; renderWeekend(); }
+        else if (st.tab === 'envies') { st.shown += 40; renderEnvies(); }
+        else if (st.mode === 'trip') { st.shown += 25; renderTrip(); }
+        else { st.shown += 40; renderExplore(); }
+        return;
+      }
       const day = t.closest('[data-day]'); if (day) { $('#in-date').value = E.isoOf(+day.dataset.day); run(); return; }
       const sc = t.closest('[data-setchanges]'); if (sc) { $('#ch-' + sc.dataset.setchanges).checked = true; run(); return; }
       const sr = t.closest('[data-setradius]'); if (sr) { $('#in-radius').value = sr.dataset.setradius; run(); return; }
       const stk = t.closest('[data-settickets]'); if (stk) { $('#in-tickets').value = stk.dataset.settickets; run(); return; }
       const ster = t.closest('[data-setter]'); if (ster) { $('#in-ter').value = ster.dataset.setter; run(); return; }
-      const dest = t.closest('.dest'); if (dest) { openTripTo(dest.dataset.g); return; }
+      if (t.closest('[data-setx]')) { $('#in-xchange').checked = true; run(); return; }
+      const swb = t.closest('[data-setweback]'); if (swb) { $('#in-weback').value = swb.dataset.setweback; run(); return; }
+      const swo = t.closest('[data-setweout]'); if (swo) { $('#in-weout').value = swo.dataset.setweout; run(); return; }
+      if (t.closest('[data-clearfilters]')) { $('#in-arr').value = '0'; $('#in-dur').value = '0'; $('#in-nobus').checked = false; $('#in-nocross').checked = false; run(); return; }
+      if (t.closest('[data-envall]')) { st.envDay = null; renderEnvies(); calendarEnvies(); updateURL(); return; }
+      const fr = t.closest('[data-follow-route]');
+      if (fr) {
+        const T = st.lastTrip; if (!T) return;
+        const fx = st.leg === 'back' && T.back ? { k: 'r', f: T.toG, t: T.fromG, dn: T.back.dn } : { k: 'r', f: T.fromG, t: T.toG, dn: T.res.dn };
+        setFollowBtn(fr, toggleFollow(fx)); renderBanner(); return;
+      }
+      const ftr = t.closest('[data-follow-train]');
+      if (ftr) { const x = st.fullItems[+ftr.dataset.followTrain]; if (x) { setFollowBtn(ftr, toggleFollow(trainItem(x))); renderBanner(); } return; }
+      const svo = t.closest('[data-sv-open]'); if (svo) { const x = st.suivis.find((y) => svId(y) === svo.dataset.svOpen); if (x) openSuivi(x); return; }
+      const svd = t.closest('[data-sv-del]');
+      if (svd) { const i = st.suivis.findIndex((y) => svId(y) === svd.dataset.svDel); if (i >= 0) { st.suivis.splice(i, 1); saveSuivis(); renderSuivis(); } return; }
+      if (t.closest('#svLink')) { shareLink(transferURL(), 'Mes trajets suivis TGV MAX', 'Ouvre ce lien pour retrouver mes trajets suivis sur Quai Libre.'); return; }
+      const dest = t.closest('.dest'); if (dest) { if (st.onMapPick) st.onMapPick(dest.dataset.g); return; }
       const copy = t.closest('[data-copy]');
       if (copy) {
         const li = copy.closest('.ticket'); const j = st.visible[+li.dataset.i];
@@ -2220,35 +3112,68 @@ window.QL_TER={"v":1,"dates":["2027-01-12","2027-01-16","2027-01-17"],"src":"SNC
     });
     // Survol liste ↔ carte
     $('#results').addEventListener('mouseover', (e) => { const d = e.target.closest('.dest'); hl(d ? d.dataset.g : null); });
-    $('#results').addEventListener('focusin', (e) => { const d = e.target.closest('.dest'); hl(d ? d.dataset.g : null); });
-    $('#map').addEventListener('click', (e) => { const g = e.target.closest('.m-hit'); if (g) openTripTo(g.dataset.g); });
+    // Infobulle des barres du profil (survol et clavier)
+    const tip = $('#tip');
+    const showTip = (row) => {
+      if (!row.dataset.v) { tip.hidden = true; return; }
+      tip.innerHTML = '<b>' + esc(row.dataset.v) + '</b>' + esc(row.dataset.tip);
+      tip.hidden = false;
+      const r = row.querySelector('.pf-track').getBoundingClientRect();
+      const w = tip.offsetWidth; const h = tip.offsetHeight;
+      let x = r.left + 8; x = Math.max(8, Math.min(x, window.innerWidth - w - 8));
+      let y = r.top - h - 6; if (y < 8) y = r.bottom + 6;
+      tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    };
+    $('#results').addEventListener('pointerover', (e) => { const row = e.target.closest('.pf-row'); if (row) showTip(row); });
+    $('#results').addEventListener('pointerout', (e) => { const row = e.target.closest('.pf-row'); if (row && !row.contains(e.relatedTarget)) tip.hidden = true; });
+    $('#results').addEventListener('focusin', (e) => { const d = e.target.closest('.dest'); hl(d ? d.dataset.g : null); const row = e.target.closest('.pf-row'); if (row) showTip(row); });
+    $('#results').addEventListener('focusout', (e) => { if (e.target.closest('.pf-row')) tip.hidden = true; });
+    window.addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
+    $('#map').addEventListener('click', (e) => { const g = e.target.closest('.m-hit'); if (g && st.onMapPick) st.onMapPick(g.dataset.g); });
     $('#map').addEventListener('mouseover', (e) => { const g = e.target.closest('.m-hit'); if (!g) return; for (const d of $$('.dest')) d.classList.toggle('hl', d.dataset.g === g.dataset.g); });
-    $('#cal').addEventListener('click', (e) => { const b = e.target.closest('.cal-day[data-day]'); if (!b) return; $('#in-date').value = E.isoOf(+b.dataset.day); run(); });
-    let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (st.mode === 'trip' && st.lastTrip) renderTrip(); else if (st.lastExplore) renderMap({ kind: 'explore', X: st.lastExplore, items: st.lastExplore.res.list }); else renderMap(null); }, 200); });
+    $('#cal').addEventListener('click', (e) => {
+      const b = e.target.closest('.cal-day[data-day]'); if (!b) return;
+      const dn = +b.dataset.day;
+      if (st.tab === 'envies') { st.envDay = st.envDay === dn ? null : dn; st.shown = 40; renderEnvies(); calendarEnvies(); updateURL(); return; }
+      $('#in-date').value = E.isoOf(dn); run();
+    });
+    let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (st.tab === 'trains' && st.mode === 'trip' && st.lastTrip) renderTrip(); else renderMap(st.mapView); }, 200); });
   }
   function hl(g) { for (const n of $$('.m-hit')) n.classList.toggle('hl', n.dataset.g === g); }
 
-  /* ---------- Démarrage ---------- */
   function init() {
     rebuildPlaces();
-    fillAfter();
+    fillAfter(); fillArr();
     bind();
     const p = loadPrefs();
     picker.from.set(p.from && places.get(p.from) ? p.from : 'PARIS (INTRAMUROS)');
     picker.to.set(p.to && places.get(p.to) ? p.to : 'LYON (INTRAMUROS)');
     const ch = p.changes != null ? p.changes : 2; const r = $('#ch-' + ch); if (r) r.checked = true; else $('#ch-2').checked = true;
     $('#in-xchange').checked = !!p.xchange;
-    if (p.transfer) $('#in-transfer').value = String(p.transfer); else $('#in-transfer').value = '20';
-    if (p.wait) $('#in-wait').value = String(p.wait); else $('#in-wait').value = '240';
-    $('#in-radius').value = String(p.radius || 0);
+    setSel('in-transfer', p.transfer || 20, 20);
+    setSel('in-wait', p.wait || 240, 240);
+    setSel('in-radius', p.radius || 0, 0);
     $('#in-daytrip').checked = !!p.daytrip;
     $('#in-tickets').value = ['all', 'down', 'none'].includes(p.tickets) ? p.tickets : 'all';
-    $('#in-ter').value = String(p.terMax != null ? p.terMax : 90);
-    if (!st.ter) $('#o-ter').hidden = true;
+    setSel('in-ter', p.terMax != null ? p.terMax : 90, 90);
+    setSel('in-weout', p.weOut || 'fri15', 'fri15');
+    setSel('in-weback', p.weBack || 'sun', 'sun');
+    setSel('in-arr', p.arr || 0, 0);
+    setSel('in-dur', p.dur || 0, 0);
+    $('#in-nobus').checked = !!p.nobus; $('#in-nocross').checked = !!p.nocross;
+    if (THEMES[p.theme]) st.theme = p.theme;
+    st.mode = p.mode === 'from' || p.mode === 'to' ? p.mode : 'trip';
+    st.tab = ['trains', 'weekend', 'envies', 'suivis'].includes(p.tab) ? p.tab : 'trains';
+    st.suivis = loadSuivis();
+    try { st.bannerOff = localStorage.getItem(BANNER_KEY); } catch (e) { st.bannerOff = null; }
+    readURL();
+    importSuivis(false);
+    updateSuivisBadge();
     setupDates();
-    setMode(p.mode === 'from' || p.mode === 'to' ? p.mode : 'trip');
+    applyLayout();
+    if (!st.ter) $('#o-ter').hidden = true;
     renderCalendarEmpty('Les jours avec des places apparaîtront ici.');
-    renderMap(null);
+    if (st.tab === 'suivis') renderSuivis(); else renderMap(null);
     loadData();
     loadExtras();
   }

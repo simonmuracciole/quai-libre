@@ -55,6 +55,10 @@ async function archive(dir) {
   const iD = ix('date'), iT = ix('train_no'), iA = ix('axe'), iO = ix('origine_iata'), iX = ix('destination_iata'), iH = ix('od_happy_card');
   if ([iD, iT, iA, iO, iX, iH].some((x) => x < 0)) throw new Error('Colonnes inattendues : ' + lines[0]);
   const axeIdx = new Map(state.axes.map((a, i) => [a, i]));
+  // Axes où MAX existe : ceux qui ont au moins une place MAX (les cars et Intercités sans réservation n'en ont jamais)
+  const maxAxes = new Set(state.maxAxes || []);
+  for (let i = 1; i < lines.length; i++) { const p = lines[i].split(';'); if (p[iH] === 'OUI') maxAxes.add(p[iA]); }
+  state.maxAxes = [...maxAxes];
   let rows = 0;
   for (let i = 1; i < lines.length; i++) {
     const l = lines[i]; if (!l) continue;
@@ -65,9 +69,11 @@ async function archive(dir) {
     let v = state.keys[key];
     if (!v) {
       let a = axeIdx.get(p[iA]); if (a === undefined) { a = state.axes.length; state.axes.push(p[iA]); axeIdx.set(p[iA], a); }
-      v = state.keys[key] = [0, 99, a];
+      v = state.keys[key] = [0, 99, a, 0];
     }
-    if (p[iH] === 'OUI') { if (k < v[1]) v[1] = k; } else if (k > 0) v[0] = v[0] | (1 << Math.min(k, 30));
+    // v = [jours « complet » (bits), jour libre le plus proche du départ, axe, jours « libre » (bits)]
+    if (p[iH] === 'OUI') { if (k < v[1]) v[1] = k; v[3] = (v[3] || 0) | (1 << Math.min(k, 30)); }
+    else if (k > 0) v[0] = v[0] | (1 << Math.min(k, 30));
     rows++;
   }
   console.log('Lignes lues :', rows);
@@ -77,8 +83,12 @@ async function archive(dir) {
 
   // Clôture des trains partis : on compte, pour chaque tranche, les trajets complets et ceux qui se sont libérés ensuite
   const tot = state.totals || (state.totals = { g: [], a: {}, o: {}, t: {} });
+  // Moment de libération : à combien de jours du départ une place complète est-elle redevenue libre ?
+  const rel = state.release || (state.release = { g: new Array(BUCKETS.length).fill(0), o: {} });
   const add = (obj, key, b, freed) => { let a = obj[key]; if (!a) obj[key] = a = new Array(BUCKETS.length * 2).fill(0); a[b * 2]++; if (freed) a[b * 2 + 1]++; };
   if (!tot.g.length) tot.g = new Array(BUCKETS.length * 2).fill(0);
+  // Nettoyage des premiers jours d'archivage : on retire les axes sans MAX déjà comptés
+  for (const ax of Object.keys(tot.a)) if (!maxAxes.has(ax)) { tot.a[ax].forEach((x, i) => { tot.g[i] -= x; }); delete tot.a[ax]; }
   let closed = 0;
   for (const [key, v] of Object.entries(state.keys)) {
     const [dnS, train, o, d] = key.split('|'); const dn = +dnS;
@@ -86,6 +96,7 @@ async function archive(dir) {
     delete state.keys[key]; closed++;
     const mask = v[0]; if (!mask) continue;
     const axe = state.axes[v[2]] || '';
+    if (!maxAxes.has(axe)) continue;
     for (let b = 0; b < BUCKETS.length; b++) {
       let kMax = -1;
       for (let k = Math.max(1, BUCKETS[b][0]); k <= Math.min(30, BUCKETS[b][1]); k++) if (mask & (1 << k)) kMax = k;
@@ -93,6 +104,20 @@ async function archive(dir) {
       const freed = v[1] < kMax;
       tot.g[b * 2]++; if (freed) tot.g[b * 2 + 1]++;
       add(tot.a, axe, b, freed); add(tot.o, o + '>' + d, b, freed); add(tot.t, train + '|' + o + '>' + d, b, freed);
+    }
+    if (v[3] !== undefined) {
+      // du plus loin au plus proche du départ : première matinée « libre » après une matinée « complet »
+      let seenFull = false; let freedAt = -1;
+      for (let k = 30; k >= 0; k--) {
+        if (mask & (1 << k)) seenFull = true;
+        else if (seenFull && (v[3] & (1 << k))) { freedAt = k; break; }
+      }
+      if (freedAt >= 0) {
+        const b = bucketOf(freedAt);
+        rel.g[b]++;
+        const k2 = o + '>' + d; if (!rel.o[k2]) rel.o[k2] = new Array(BUCKETS.length).fill(0);
+        rel.o[k2][b]++;
+      }
     }
   }
   console.log('Trajets clôturés :', closed);
@@ -104,8 +129,10 @@ async function archive(dir) {
     // stats.json : seulement ce qui sert à la page, en gardant les trains avec assez de cas
     const t = {};
     for (const [k, a] of Object.entries((state.totals || {}).t || {})) if (a.some((x, i) => i % 2 === 0 && x >= 4)) t[k] = a;
+    const r = { g: ((state.release || {}).g) || [], o: {} };
+    for (const [k, a] of Object.entries(((state.release || {}).o) || {})) if (a.reduce((x, y) => x + y, 0) >= 3) r.o[k] = a;
     const stats = { v: 1, buckets: BUCKETS, since: state.since ? isoOf(state.since) : null, days: state.snaps.length, updated: processed,
-      g: (state.totals || {}).g || [], a: (state.totals || {}).a || {}, o: (state.totals || {}).o || {}, t };
+      g: (state.totals || {}).g || [], a: (state.totals || {}).a || {}, o: (state.totals || {}).o || {}, t, r };
     fs.writeFileSync(path.join(dir, 'stats.json'), JSON.stringify(stats));
     console.log('stats.json :', Object.keys(stats.o).length, 'trajets,', Object.keys(t).length, 'trains,', stats.days, 'jours');
   }

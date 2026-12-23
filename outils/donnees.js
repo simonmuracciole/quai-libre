@@ -167,18 +167,25 @@ function* lines(text) {
     i = j + 1; if (l) yield l;
   }
 }
+// Petites gares (sans place MAX) : fichiers séparés, la page ne télécharge que celui de la gare choisie.
+const LOTS = 64; const HUBS_MAX = 10;
 function buildTer(zipBytes, dates, maxDur) {
   const tmin = (s) => { const q = s.split(':'); return (+q[0]) * 60 + (+q[1]); };
   const KEEP = /^(Train TER|Car TER|TramTrain|Navette)$/i;
-  const z = zipEntries(zipBytes);
+  const z = zipBytes['stops.txt'] ? zipBytes : zipEntries(zipBytes);
   const uicToMax = {}; for (const [c, u] of Object.entries(UIC)) uicToMax[u] = c;
-  const stopMax = new Map(); const stopMode = new Map();
+  const stopMax = new Map(); const stopMode = new Map(); const small = new Map();
   let it = lines(z['stops.txt']()); it.next();
   for (const l of it) {
     const id = l.slice(0, l.indexOf(','));
     const m = /^StopPoint:OCE(.+)-(\d{8})$/.exec(id); if (!m) continue;
-    const c = uicToMax[m[2]]; if (c) { stopMax.set(id, c); stopMode.set(id, m[1]); }
+    stopMax.set(id, uicToMax[m[2]] || m[2]); stopMode.set(id, m[1]);
+    if (uicToMax[m[2]] || !KEEP.test(m[1])) continue;
+    const q = l.split(','); let g = small.get(m[2]);
+    if (!g) small.set(m[2], g = { name: q[1].replace(/^"|"$/g, ''), lat: +(+q[3]).toFixed(3), lon: +(+q[4]).toFixed(3), car: 1 });
+    if (!/^Car/i.test(m[1])) g.car = 0;
   }
+  const isMax = (c) => c.charCodeAt(0) > 57; // code MAX (lettres) ou code UIC (chiffres)
   const dayIdx = {}; dates.forEach((d, i) => { dayIdx[d.replace(/-/g, '')] = i; });
   const svc = new Map();
   it = lines(z['calendar_dates.txt']()); it.next();
@@ -209,30 +216,85 @@ function buildTer(zipBytes, dates, maxDur) {
     seq.push({ c, s: +q[iQ], arr: tmin(q[iA]), dep: tmin(q[iD]), mode: stopMode.get(q[iS]) });
   }
   flush();
-  const enc = (m) => [...m.entries()].sort((x, y) => x[0] - y[0]).map(([dep, d]) => (dep * 400 + (d < 0 ? 200 - d : d)).toString(36).padStart(4, '0')).join('');
-  const out = {};
+  // jeton = départ * 400 + durée (+200 si car, +600000 si un changement de TER en route)
+  const enc = (m, chg) => [...m.entries()].sort((x, y) => x[0] - y[0]).map(([dep, d]) => ((chg && chg.has(dep) ? 600000 : 0) + dep * 400 + (d < 0 ? 200 - d : d)).toString(36).padStart(4, '0')).join('');
+  // Petites gares mal desservies en direct : on ajoute les trajets avec UN changement de TER (5 à 45 min d'attente)
+  const chgOf = new Map(); const viaOf = new Map();
+  const into = new Map(); const from = new Map(); const direct = new Map();
   for (const [k, e] of pairs) {
-    const durs = e.flatMap((m) => [...m.values()].map(Math.abs));
-    if (!durs.length || Math.min(...durs) > 150) continue;
-    const w = enc(e[0]), s = enc(e[1]), d = enc(e[2]);
-    out[k] = [w, s === w ? '=' : s, d === s ? '=' : (d === w ? 'w' : d)].join('|');
+    const [a, b] = k.split('>'); const m = e[0]; if (!e.some((x) => x.size)) continue;
+    if (!into.has(b)) into.set(b, []); into.get(b).push([a, e]);
+    if (!from.has(a)) from.set(a, []); from.get(a).push([b, e]);
+    const n = [...m.values()].filter((d) => Math.abs(d) <= 150).length;
+    if (isMax(a) && !isMax(b)) direct.set(b, (direct.get(b) || 0) + n);
   }
-  return out;
+  const join = (first, second) => first.map((m1, k) => { // m1 : A→X, m2 : X→B
+    const o = new Map(); const L1 = [...m1.entries()];
+    for (const [d2, u2] of second[k]) {
+      let best = -1; let bu = 0;
+      for (const [d1, u1] of L1) { const w = d2 - d1 - Math.abs(u1); if (w >= 5 && w <= 45 && d1 > best) { best = d1; bu = u1; } }
+      if (best < 0) continue;
+      const tot = d2 + Math.abs(u2) - best; if (tot > 195) continue;
+      const old = o.get(best); if (old === undefined || Math.abs(old) > tot) o.set(best, bu < 0 || u2 < 0 ? -tot : tot);
+    }
+    return o;
+  });
+  for (const u of small.keys()) {
+    if ((direct.get(u) || 0) >= 4) continue;
+    const cand = new Map(); // liaison -> [score, via, tables]
+    const keep = (k, x, t) => { const n = t.reduce((a, m) => a + m.size, 0); const c = cand.get(k); if (n >= 3 && (!c || n > c[0])) cand.set(k, [n, x, t]); };
+    for (const [x, e2] of into.get(u) || []) if (!isMax(x)) for (const [h, e1] of into.get(x) || []) if (isMax(h)) keep(h + '>' + u, x, join(e1, e2));
+    for (const [x, e1] of from.get(u) || []) if (!isMax(x)) for (const [h, e2] of from.get(x) || []) if (isMax(h)) keep(u + '>' + h, x, join(e1, e2));
+    for (const [k, [, x, t]] of cand) {
+      const e = pairs.get(k) || dates.map(() => new Map());
+      chgOf.set(k, t.map((m, i) => { const S = new Set(); for (const [dep, d] of m) if (!e[i].has(dep)) { e[i].set(dep, d); S.add(dep); } return S; }));
+      pairs.set(k, e); viaOf.set(k, (small.get(x) || { name: '' }).name);
+    }
+  }
+  const out = {}; const bySmall = new Map();
+  for (const [k, e] of pairs) {
+    const sep = k.indexOf('>'); if (!isMax(k) && !isMax(k.slice(sep + 1))) continue;
+    const durs = e.flatMap((m) => [...m.values()].map(Math.abs));
+    if (!durs.length || Math.min(...durs) > (viaOf.has(k) ? 195 : 150)) continue;
+    const C = chgOf.get(k) || []; const w = enc(e[0], C[0]), s = enc(e[1], C[1]), d = enc(e[2], C[2]);
+    const v = [w, s === w ? '=' : s, d === s ? '=' : (d === w ? 'w' : d)].join('|');
+    const [a, b] = k.split('>');
+    if (isMax(a) && isMax(b)) { out[k] = v; continue; }
+    const sm = isMax(a) ? b : a; const hub = isMax(a) ? a : b;
+    let H = bySmall.get(sm); if (!H) bySmall.set(sm, H = new Map());
+    let h = H.get(hub); if (!h) H.set(hub, h = { min: 999, p: {} });
+    h.min = Math.min(h.min, ...durs); h.p[k] = v; if (viaOf.has(k)) h.p['~' + k] = viaOf.get(k);
+  }
+  const lots = Array.from({ length: LOTS }, () => ({})); const gares = [];
+  for (const [u, H] of [...bySmall].sort((x, y) => (x[0] < y[0] ? -1 : 1))) {
+    const g = small.get(u); if (!g) continue;
+    gares.push([u, g.name, g.lat, g.lon, g.car]);
+    lots[+u % LOTS][u] = Object.assign({}, ...[...H.values()].sort((x, y) => x.min - y.min).slice(0, HUBS_MAX).map((h) => h.p));
+  }
+  return { p: out, gares, lots };
 }
 async function ter(dir) {
   fs.mkdirSync(dir, { recursive: true });
   // Jours types : le prochain mardi, samedi et dimanche à au moins 3 jours
   const t0 = dayNum(new Date().toISOString());
-  const next = (wd) => { for (let d = t0 + 3; ; d++) if (new Date(d * DAY_MS).getUTCDay() === wd) return d; };
+  // (hors fêtes de fin d'année et jours fériés fixes, où les horaires ne sont pas représentatifs)
+  const special = (d) => { const md = isoOf(d).slice(5); return md >= '12-19' || md <= '01-04' || ['05-01', '05-08', '07-14', '08-15', '11-01', '11-11'].includes(md); };
+  const next = (wd) => { for (let d = t0 + 3; ; d++) if (new Date(d * DAY_MS).getUTCDay() === wd && !special(d)) return d; };
   const dates = [next(2), next(6), next(0)].map(isoOf);
   let bytes;
   if (process.env.QL_GTFS) bytes = new Uint8Array(fs.readFileSync(process.env.QL_GTFS));
   else { const r = await fetch(GTFS); if (!r.ok) throw new Error('GTFS HTTP ' + r.status); bytes = new Uint8Array(await r.arrayBuffer()); }
-  const p = buildTer(bytes, dates, 180);
+  const { p, gares, lots } = buildTer(bytes, dates, 180);
   const n = Object.keys(p).length;
   if (n < 500 && !process.env.QL_GTFS) throw new Error('Table TER suspecte (' + n + ' liaisons) : non publiée');
   fs.writeFileSync(path.join(dir, 'ter.json'), JSON.stringify({ v: 1, dates, src: 'SNCF GTFS ' + isoOf(t0), p }));
   console.log('ter.json :', n, 'liaisons, jours types', dates.join(', '));
+  if (gares.length < 1000 && !process.env.QL_GTFS) throw new Error('Petites gares suspectes (' + gares.length + ') : non publiées');
+  const src = 'SNCF GTFS ' + isoOf(t0);
+  fs.mkdirSync(path.join(dir, 'gares'), { recursive: true });
+  lots.forEach((x, i) => fs.writeFileSync(path.join(dir, 'gares', i + '.json'), JSON.stringify(x)));
+  fs.writeFileSync(path.join(dir, 'gares.json'), JSON.stringify({ v: 1, src, lots: LOTS, s: gares }));
+  console.log('gares.json :', gares.length, 'petites gares');
 }
 
 module.exports = { archive, ter, buildTer, BUCKETS };
